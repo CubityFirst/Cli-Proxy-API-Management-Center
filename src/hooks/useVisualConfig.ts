@@ -23,6 +23,11 @@ import type {
   PayloadParamValidationErrorCode,
 } from '@/types/visualConfig';
 import { DEFAULT_VISUAL_VALUES, isPayloadReplaceRole } from '@/types/visualConfig';
+import {
+  apiKeySettingsEqual,
+  parseApiKeySettings,
+  serializeApiKeySettings,
+} from '@/features/config/apiKeySettings';
 import { parseConfigDocument } from '@/services/api/configYaml';
 import { assertConfigListsUnchanged, ConfigDraftConflictError } from '@/services/api/configPatch';
 import {
@@ -1681,6 +1686,12 @@ function getNextDirtyFields(
       updateDirty(field, areSensitiveReplacementsEqual(nextValues[field], baselineValues[field]));
     }
   }
+  if (Object.prototype.hasOwnProperty.call(patch, 'apiKeySettings')) {
+    updateDirty(
+      'apiKeySettings',
+      apiKeySettingsEqual(nextValues.apiKeySettings, baselineValues.apiKeySettings)
+    );
+  }
   if (Object.prototype.hasOwnProperty.call(patch, 'pluginStoreSources')) {
     updateDirty(
       'pluginStoreSources',
@@ -1887,6 +1898,7 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
 
     authDir: typeof v8Oauth?.['auth-dir'] === 'string' ? v8Oauth?.['auth-dir'] : '',
     apiKeysText: parseApiKeysText(asRecord(parsed.access)?.['api-keys']),
+    apiKeySettings: parseApiKeySettings(asRecord(parsed.access)?.['api-key-settings']),
     pluginsEnabled: Boolean(plugins?.enabled),
     pluginStoreSources: parseStringList(plugins?.['store-sources']),
     pluginStoreAuth: parsePluginStoreAuthRules(plugins?.['store-auth']),
@@ -2194,12 +2206,17 @@ export function useVisualConfig() {
         }
 
         if (dirtyFields.has('authDir')) setStringInDoc(doc, ['oauth', 'auth-dir'], values.authDir);
-        if (dirtyFields.has('apiKeysText')) {
+        if (dirtyFields.has('apiKeysText') || dirtyFields.has('apiKeySettings')) {
           const apiKeys = values.apiKeysText
             .split('\n')
             .map((key) => key.trim())
             .filter(Boolean);
-          writeClientKeys(doc, apiKeys);
+          if (dirtyFields.has('apiKeysText')) writeClientKeys(doc, apiKeys);
+          // Settings follow the keys: a removed or renamed key must not leave its entry behind.
+          const settings = serializeApiKeySettings(values.apiKeySettings, apiKeys);
+          const settingsPath = ['access', 'api-key-settings'];
+          if (settings.length > 0) doc.setIn(settingsPath, settings);
+          else if (docHas(doc, settingsPath)) deletePathInDoc(doc, settingsPath);
         }
 
         const pluginsDirty =

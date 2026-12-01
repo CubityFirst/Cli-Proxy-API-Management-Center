@@ -5,7 +5,14 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { useAuthStore, useNotificationStore } from '@/stores';
-import { apiKeyNameFingerprint, readApiKeyNames, saveApiKeyName } from '../../apiKeyNames';
+import { apiKeyNameFingerprint, readApiKeyNames } from '../../apiKeyNames';
+import {
+  findApiKeySetting,
+  removeApiKeySetting,
+  upsertApiKeySetting,
+  type ApiKeySetting,
+} from '../../apiKeySettings';
+import { ApiKeyCredentialsField } from './ApiKeyCredentialsField';
 import { copyToClipboard } from '@/utils/clipboard';
 import { makeClientId } from '@/types/visualConfig';
 import { generateSecureApiKey } from '@/utils/apiKey';
@@ -16,8 +23,10 @@ import styles from './Blocks.module.scss';
 
 interface ApiKeysCardEditorProps {
   value: string;
+  /** Per-key settings (access.api-key-settings); they follow keys that are edited or deleted. */
+  settings: ApiKeySetting[];
   disabled?: boolean;
-  onChange: (nextValue: string) => void;
+  onChange: (nextValue: string, nextSettings: ApiKeySetting[]) => void;
 }
 
 export const ApiKeysCardEditor = memo(function ApiKeysCardEditor(props: ApiKeysCardEditorProps) {
@@ -27,12 +36,15 @@ export const ApiKeysCardEditor = memo(function ApiKeysCardEditor(props: ApiKeysC
 
 function ScopedApiKeysCardEditor({
   value,
+  settings,
   disabled,
   onChange,
   apiBase,
 }: ApiKeysCardEditorProps & { apiBase: string }) {
+  // Names used to live only in this browser; they still show until the key is saved with one.
   const [names, setNames] = useState(() => readApiKeyNames(apiBase));
   const [nameValue, setNameValue] = useState('');
+  const [excludedValue, setExcludedValue] = useState<string[]>([]);
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const apiKeys = useMemo(
@@ -67,6 +79,7 @@ function ScopedApiKeysCardEditor({
 
   const openAddModal = () => {
     setNameValue('');
+    setExcludedValue([]);
     setEditingApiKeyId(null);
     setInputValue('');
     setFormError('');
@@ -77,7 +90,9 @@ function ScopedApiKeysCardEditor({
     const editingIndex = renderApiKeyIds.findIndex((id) => id === apiKeyId);
     const latestNames = readApiKeyNames(apiBase);
     setNames(latestNames);
-    setNameValue(latestNames[nameFingerprints[editingIndex]] ?? '');
+    const setting = findApiKeySetting(settings, apiKeys[editingIndex] ?? '');
+    setNameValue(setting?.name || (latestNames[nameFingerprints[editingIndex]] ?? ''));
+    setExcludedValue(setting?.excludedCredentials ?? []);
     setEditingApiKeyId(apiKeyId);
     setInputValue(apiKeys[editingIndex] ?? '');
     setFormError('');
@@ -91,15 +106,18 @@ function ScopedApiKeysCardEditor({
     setFormError('');
   };
 
-  const updateApiKeys = (nextKeys: string[]) => {
-    onChange(nextKeys.join('\n'));
+  const updateApiKeys = (nextKeys: string[], nextSettings: ApiKeySetting[] = settings) => {
+    onChange(nextKeys.join('\n'), nextSettings);
   };
 
   const handleDelete = (apiKeyId: string) => {
     const index = renderApiKeyIds.findIndex((id) => id === apiKeyId);
     if (index < 0) return;
     setApiKeyIds(renderApiKeyIds.filter((id) => id !== apiKeyId));
-    updateApiKeys(apiKeys.filter((_, i) => i !== index));
+    updateApiKeys(
+      apiKeys.filter((_, i) => i !== index),
+      removeApiKeySetting(settings, apiKeys[index])
+    );
   };
 
   const handleSave = () => {
@@ -120,16 +138,15 @@ function ScopedApiKeysCardEditor({
       editingApiKeyId === null
         ? [...apiKeys, trimmed]
         : apiKeys.map((key, idx) => (idx === editingIndex ? trimmed : key));
-    if (!saveApiKeyName(apiBase, trimmed, nameValue)) {
-      setFormError(t('config_management.visual.api_keys.name_save_error'));
-      return;
-    }
-    setNames(readApiKeyNames(apiBase));
-    // Retain old fingerprints: configuration edits can still be discarded or fail to save.
+    const nextSettings = upsertApiKeySetting(
+      settings,
+      { key: trimmed, name: nameValue, excludedCredentials: excludedValue },
+      editingIndex >= 0 ? apiKeys[editingIndex] : undefined
+    );
     if (editingApiKeyId === null) {
       setApiKeyIds([...renderApiKeyIds, makeClientId()]);
     }
-    if (nextKeys.join('\n') !== apiKeys.join('\n')) updateApiKeys(nextKeys);
+    updateApiKeys(nextKeys, nextSettings);
     closeModal();
   };
 
@@ -164,10 +181,18 @@ function ScopedApiKeysCardEditor({
               <span className={styles.apiKeyIndex}>#{index + 1}</span>
               <span className={styles.apiKeyMeta}>
                 <span className={styles.apiKeyName}>
-                  {names[nameFingerprints[index]] ??
-                    t('config_management.visual.api_keys.input_label')}
+                  {findApiKeySetting(settings, key)?.name ||
+                    (names[nameFingerprints[index]] ??
+                      t('config_management.visual.api_keys.input_label'))}
                 </span>
                 <span className={styles.apiKeyValue}>{maskApiKey(String(key || ''))}</span>
+                {(findApiKeySetting(settings, key)?.excludedCredentials.length ?? 0) > 0 && (
+                  <span className={styles.apiKeyRestriction}>
+                    {t('config_management.visual.api_keys.excluded_count', {
+                      count: findApiKeySetting(settings, key)?.excludedCredentials.length ?? 0,
+                    })}
+                  </span>
+                )}
               </span>
               <span className={styles.apiKeyActions}>
                 <Button
@@ -266,6 +291,13 @@ function ScopedApiKeysCardEditor({
             </div>
           )}
         </div>
+        {modalOpen && (
+          <ApiKeyCredentialsField
+            excluded={excludedValue}
+            disabled={disabled}
+            onChange={setExcludedValue}
+          />
+        )}
       </Modal>
     </div>
   );

@@ -7,6 +7,13 @@ import {
   type CredentialPolicyField,
   type CredentialPolicyValue,
 } from '@/features/authFiles/credentialPolicy';
+import {
+  extraModelsEqual,
+  readExtraModels,
+  serializeExtraModels,
+  supportsExtraModels,
+  type ExtraModelDraft,
+} from '@/features/authFiles/extraModels';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi, type AuthFileFieldsPatch } from '@/services/api';
@@ -55,9 +62,11 @@ export type PrefixProxyEditorField =
   | 'useSiwc'
   | 'note'
   | 'excludedModelsText'
+  | 'extraModels'
   | 'headersText';
 
-export type PrefixProxyEditorFieldValue = string | boolean | CredentialPolicyValue;
+export type PrefixProxyEditorFieldValue =
+  string | boolean | CredentialPolicyValue | ExtraModelDraft[];
 
 export type PrefixProxyEditorState = {
   policy?: CredentialPolicyDraft;
@@ -88,6 +97,8 @@ export type PrefixProxyEditorState = {
   noteTouched: boolean;
   excludedModelsText: string;
   excludedModelsTouched: boolean;
+  extraModels: ExtraModelDraft[];
+  extraModelsTouched: boolean;
   headersText: string;
   headersTouched: boolean;
   headersError: string | null;
@@ -363,6 +374,12 @@ export const buildAuthFileFieldsPatch = (
     }
   }
 
+  if (supportsExtraModels(editor.providerKey) && editor.extraModelsTouched) {
+    if (!extraModelsEqual(editor.extraModels, readExtraModels(original))) {
+      patch.extra_models = serializeExtraModels(editor.extraModels);
+    }
+  }
+
   if (supportsAuthFileWebsockets(editor.providerKey) && editor.websocketsTouched) {
     const originalWebsockets = readAuthFileWebsockets(original);
     const nextWebsockets = Boolean(editor.websockets);
@@ -463,6 +480,14 @@ const buildPrefixProxyUpdatedText = (
     next['excluded-models'] = patch['excluded-models'];
   }
 
+  if (patch.extra_models !== undefined) {
+    if (patch.extra_models.length > 0) {
+      next.extra_models = patch.extra_models;
+    } else {
+      delete next.extra_models;
+    }
+  }
+
   applyCredentialPolicyPatch(next, patch);
   applyHeadersPatch(next, patch.headers);
 
@@ -558,6 +583,8 @@ export function useAuthFilesPrefixProxyEditor(
       noteTouched: false,
       excludedModelsText: '',
       excludedModelsTouched: false,
+      extraModels: [],
+      extraModelsTouched: false,
       headersText: '',
       headersTouched: false,
       headersError: null,
@@ -646,6 +673,8 @@ export function useAuthFilesPrefixProxyEditor(
           noteTouched: false,
           excludedModelsText,
           excludedModelsTouched: false,
+          extraModels: readExtraModels(json),
+          extraModelsTouched: false,
           headersText,
           headersTouched: false,
           headersError,
@@ -714,6 +743,13 @@ export function useAuthFilesPrefixProxyEditor(
           ...prev,
           excludedModelsText: String(value),
           excludedModelsTouched: true,
+        };
+      }
+      if (field === 'extraModels') {
+        return {
+          ...prev,
+          extraModels: Array.isArray(value) ? (value as ExtraModelDraft[]) : [],
+          extraModelsTouched: true,
         };
       }
       if (field === 'headersText') {

@@ -242,7 +242,46 @@
   }
 }
 
+.apiKeyRestriction {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* ---------- API 密钥弹窗 ---------- */
+
+.apiKeyCredentials {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.apiKeyCredentialText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apiKeyCredentialLabel {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apiKeyCredentialDetail {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .apiKeyModalInputRow {
   display: flex;

@@ -48,6 +48,7 @@ export type AuthFileFieldsPatch = {
   note?: string;
   excluded_models?: string[];
   'excluded-models'?: string[];
+  extra_models?: Array<string | { name: string; like?: string; display_name?: string }>;
   expired?: string;
 };
 type AuthFileBatchFailure = { name: string; error: string };

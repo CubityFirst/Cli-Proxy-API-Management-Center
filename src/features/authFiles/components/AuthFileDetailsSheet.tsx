@@ -19,6 +19,8 @@ import {
 } from '@/features/authFiles/constants';
 import { MAX_CREDENTIAL_WEIGHT } from '@/utils/credentialWeight';
 import { AuthFileExcludedModelsField } from './AuthFileExcludedModelsField';
+import { AuthFileExtraModelsField } from './AuthFileExtraModelsField';
+import { supportsExtraModels } from '@/features/authFiles/extraModels';
 import { AuthFilePolicyFields } from './AuthFilePolicyFields';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { credentialPolicyError, readCredentialPolicy } from '../credentialPolicy';
@@ -316,6 +318,14 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     disabled={disableControls || editor.saving || !editor.json}
                     onChange={(value) => onChange('excludedModelsText', value)}
                   />
+                  {supportsExtraModels(editor.providerKey) && (
+                    <AuthFileExtraModelsField
+                      fileName={editor.fileName}
+                      rows={editor.extraModels}
+                      disabled={disableControls || editor.saving || !editor.json}
+                      onChange={(rows) => onChange('extraModels', rows)}
+                    />
+                  )}
                   <div className="form-group">
                     <label>{t('auth_files.headers_label')}</label>
                     <textarea
