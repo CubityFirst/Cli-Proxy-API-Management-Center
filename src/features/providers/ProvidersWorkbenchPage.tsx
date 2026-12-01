@@ -115,7 +115,7 @@ export function ProvidersWorkbenchPage() {
     [groups]
   );
   const activeBrand: ProviderBrand =
-    groups.some((group) => group.id === uiState.activeBrand)
+    uiState.activeBrand && groups.some((group) => group.id === uiState.activeBrand)
       ? uiState.activeBrand
       : (connectedGroups[0]?.id ?? stripGroups[0]?.id ?? 'gemini');
   const activeGroup = groups.find((group) => group.id === activeBrand) ?? groups[0] ?? null;
