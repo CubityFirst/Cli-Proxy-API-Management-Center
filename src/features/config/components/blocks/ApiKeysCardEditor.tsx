@@ -13,6 +13,8 @@ import {
   type ApiKeySetting,
 } from '../../apiKeySettings';
 import { ApiKeyCredentialsField } from './ApiKeyCredentialsField';
+import { ApiKeyModelsField } from './ApiKeyModelsField';
+import { useApiKeyAccessCatalog } from '../../hooks/useApiKeyAccessCatalog';
 import { copyToClipboard } from '@/utils/clipboard';
 import { makeClientId } from '@/types/visualConfig';
 import { generateSecureApiKey } from '@/utils/apiKey';
@@ -45,6 +47,7 @@ function ScopedApiKeysCardEditor({
   const [names, setNames] = useState(() => readApiKeyNames(apiBase));
   const [nameValue, setNameValue] = useState('');
   const [excludedValue, setExcludedValue] = useState<string[]>([]);
+  const [excludedModelsValue, setExcludedModelsValue] = useState<string[]>([]);
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
   const apiKeys = useMemo(
@@ -73,6 +76,7 @@ function ScopedApiKeysCardEditor({
   const apiKeyHintId = `${apiKeyInputId}-hint`;
   const apiKeyErrorId = `${apiKeyInputId}-error`;
   const [modalOpen, setModalOpen] = useState(false);
+  const accessCatalog = useApiKeyAccessCatalog(modalOpen);
   const [editingApiKeyId, setEditingApiKeyId] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState('');
   const [formError, setFormError] = useState('');
@@ -80,6 +84,7 @@ function ScopedApiKeysCardEditor({
   const openAddModal = () => {
     setNameValue('');
     setExcludedValue([]);
+    setExcludedModelsValue([]);
     setEditingApiKeyId(null);
     setInputValue('');
     setFormError('');
@@ -93,6 +98,7 @@ function ScopedApiKeysCardEditor({
     const setting = findApiKeySetting(settings, apiKeys[editingIndex] ?? '');
     setNameValue(setting?.name || (latestNames[nameFingerprints[editingIndex]] ?? ''));
     setExcludedValue(setting?.excludedCredentials ?? []);
+    setExcludedModelsValue(setting?.excludedModels ?? []);
     setEditingApiKeyId(apiKeyId);
     setInputValue(apiKeys[editingIndex] ?? '');
     setFormError('');
@@ -140,7 +146,12 @@ function ScopedApiKeysCardEditor({
         : apiKeys.map((key, idx) => (idx === editingIndex ? trimmed : key));
     const nextSettings = upsertApiKeySetting(
       settings,
-      { key: trimmed, name: nameValue, excludedCredentials: excludedValue },
+      {
+        key: trimmed,
+        name: nameValue,
+        excludedCredentials: excludedValue,
+        excludedModels: excludedModelsValue,
+      },
       editingIndex >= 0 ? apiKeys[editingIndex] : undefined
     );
     if (editingApiKeyId === null) {
@@ -190,6 +201,13 @@ function ScopedApiKeysCardEditor({
                   <span className={styles.apiKeyRestriction}>
                     {t('config_management.visual.api_keys.excluded_count', {
                       count: findApiKeySetting(settings, key)?.excludedCredentials.length ?? 0,
+                    })}
+                  </span>
+                )}
+                {(findApiKeySetting(settings, key)?.excludedModels.length ?? 0) > 0 && (
+                  <span className={styles.apiKeyRestriction}>
+                    {t('config_management.visual.api_keys.blocked_models_count', {
+                      count: findApiKeySetting(settings, key)?.excludedModels.length ?? 0,
                     })}
                   </span>
                 )}
@@ -292,11 +310,22 @@ function ScopedApiKeysCardEditor({
           )}
         </div>
         {modalOpen && (
-          <ApiKeyCredentialsField
-            excluded={excludedValue}
-            disabled={disabled}
-            onChange={setExcludedValue}
-          />
+          <>
+            <ApiKeyCredentialsField
+              excluded={excludedValue}
+              files={accessCatalog.files}
+              state={accessCatalog.filesState}
+              disabled={disabled}
+              onChange={setExcludedValue}
+            />
+            <ApiKeyModelsField
+              rules={excludedModelsValue}
+              candidates={accessCatalog.models}
+              catalogState={accessCatalog.modelsState}
+              disabled={disabled}
+              onChange={setExcludedModelsValue}
+            />
+          </>
         )}
       </Modal>
     </div>

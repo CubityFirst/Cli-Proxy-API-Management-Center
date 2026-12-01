@@ -1,44 +1,29 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FieldLabel } from '@/components/ui/FieldLabel';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
-import { authFilesApi } from '@/services/api';
 import type { AuthFileItem } from '@/types';
 import { buildApiKeyCredentialChoices } from '../../apiKeySettings';
+import type { ApiKeyCredentialsState } from '../../hooks/useApiKeyAccessCatalog';
 import styles from './Blocks.module.scss';
 
 interface ApiKeyCredentialsFieldProps {
   excluded: string[];
+  files: AuthFileItem[];
+  state: ApiKeyCredentialsState;
   disabled?: boolean;
   onChange: (excluded: string[]) => void;
 }
 
 export function ApiKeyCredentialsField({
   excluded,
+  files,
+  state,
   disabled,
   onChange,
 }: ApiKeyCredentialsFieldProps) {
   const { t } = useTranslation();
   const id = useId();
-  const [files, setFiles] = useState<AuthFileItem[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-
-  useEffect(() => {
-    let cancelled = false;
-    void authFilesApi
-      .list()
-      .then((response) => {
-        if (cancelled) return;
-        setFiles(response.files);
-        setState('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setState('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const choices = useMemo(() => buildApiKeyCredentialChoices(files, excluded), [files, excluded]);
   const excludedSet = useMemo(() => new Set(excluded), [excluded]);

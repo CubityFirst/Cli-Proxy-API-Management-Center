@@ -1,3 +1,5 @@
+import type { ExcludedModelCandidate } from '@/components/excludedModels';
+import type { AuthFileModelItem } from '@/features/authFiles/constants';
 import type { AuthFileItem } from '@/types';
 
 /**
@@ -11,6 +13,8 @@ export type ApiKeySetting = {
   name: string;
   /** Auth file names of credentials requests made with this key never use. */
   excludedCredentials: string[];
+  /** Model patterns ('*' wildcard) this key may not use. */
+  excludedModels: string[];
 };
 
 const readStringList = (raw: unknown): string[] =>
@@ -22,7 +26,12 @@ export const normalizeApiKeySettings = (settings: ApiKeySetting[]): ApiKeySettin
   settings.forEach((setting) => {
     const key = setting.key.trim();
     if (!key) return;
-    const existing = byKey.get(key) ?? { key, name: '', excludedCredentials: [] };
+    const existing = byKey.get(key) ?? {
+      key,
+      name: '',
+      excludedCredentials: [],
+      excludedModels: [],
+    };
     const name = setting.name.trim();
     if (name && !existing.name) existing.name = name;
     setting.excludedCredentials.forEach((credential) => {
@@ -31,10 +40,16 @@ export const normalizeApiKeySettings = (settings: ApiKeySetting[]): ApiKeySettin
         existing.excludedCredentials.push(trimmed);
       }
     });
+    (setting.excludedModels ?? []).forEach((model) => {
+      const trimmed = model.trim();
+      const known = existing.excludedModels.map((item) => item.toLowerCase());
+      if (trimmed && !known.includes(trimmed.toLowerCase())) existing.excludedModels.push(trimmed);
+    });
     byKey.set(key, existing);
   });
   return [...byKey.values()].filter(
-    (setting) => setting.name || setting.excludedCredentials.length > 0
+    (setting) =>
+      setting.name || setting.excludedCredentials.length > 0 || setting.excludedModels.length > 0
   );
 };
 
@@ -50,6 +65,7 @@ export const parseApiKeySettings = (raw: unknown): ApiKeySetting[] => {
           key: record.key,
           name: typeof record.name === 'string' ? record.name : '',
           excludedCredentials: readStringList(record['excluded-credentials']),
+          excludedModels: readStringList(record['excluded-models']),
         },
       ];
     })
@@ -70,6 +86,7 @@ export const serializeApiKeySettings = (
       ...(setting.excludedCredentials.length > 0
         ? { 'excluded-credentials': setting.excludedCredentials }
         : {}),
+      ...(setting.excludedModels.length > 0 ? { 'excluded-models': setting.excludedModels } : {}),
     }));
 };
 
@@ -134,5 +151,19 @@ export const buildApiKeyCredentialChoices = (
   });
   return [...choices.values()].sort((left, right) =>
     left.label.localeCompare(right.label, undefined, { sensitivity: 'base' })
+  );
+};
+
+/** Merges the model lists of every account into picker candidates, one per model ID. */
+export const mergeModelCandidates = (models: AuthFileModelItem[]): ExcludedModelCandidate[] => {
+  const byId = new Map<string, ExcludedModelCandidate>();
+  models.forEach((model) => {
+    const id = model.id?.trim();
+    if (!id || byId.has(id.toLowerCase())) return;
+    const displayName = model.display_name?.trim();
+    byId.set(id.toLowerCase(), displayName ? { id, displayName } : { id });
+  });
+  return [...byId.values()].sort((left, right) =>
+    left.id.localeCompare(right.id, undefined, { sensitivity: 'base' })
   );
 };

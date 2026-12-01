@@ -2,11 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { parseDocument } from 'yaml';
 import {
   buildApiKeyCredentialChoices,
+  mergeModelCandidates,
   normalizeApiKeySettings,
   parseApiKeySettings,
   removeApiKeySetting,
   serializeApiKeySettings,
   upsertApiKeySetting,
+  type ApiKeySetting,
 } from '@/features/config/apiKeySettings';
 import type { AuthFileItem } from '@/types';
 import { runVisualConfig } from './helpers/visualConfig';
@@ -21,7 +23,16 @@ access:
       name: "Friend"
       excluded-credentials:
         - "claude-main.json"
+      excluded-models:
+        - "claude-mythos-*"
 `;
+
+const setting = (overrides: Partial<ApiKeySetting> & { key: string }): ApiKeySetting => ({
+  name: '',
+  excludedCredentials: [],
+  excludedModels: [],
+  ...overrides,
+});
 
 describe('per-key settings model', () => {
   test('parses, normalizes and merges repeated keys', () => {
@@ -31,46 +42,58 @@ describe('per-key settings model', () => {
           key: ' friend-key ',
           name: ' Friend ',
           'excluded-credentials': ['a.json', ' a.json ', 3],
+          'excluded-models': ['claude-mythos-*', ' CLAUDE-MYTHOS-* '],
         },
-        { key: 'friend-key', 'excluded-credentials': ['b.json'] },
+        { key: 'friend-key', 'excluded-credentials': ['b.json'], 'excluded-models': ['x-model'] },
         { key: 'empty-key', name: ' ' },
         { name: 'no key' },
         'not an object',
       ])
-    ).toEqual([{ key: 'friend-key', name: 'Friend', excludedCredentials: ['a.json', 'b.json'] }]);
+    ).toEqual([
+      setting({
+        key: 'friend-key',
+        name: 'Friend',
+        excludedCredentials: ['a.json', 'b.json'],
+        excludedModels: ['claude-mythos-*', 'x-model'],
+      }),
+    ]);
+    // A key with only blocked models keeps its entry.
+    expect(parseApiKeySettings([{ key: 'k', 'excluded-models': ['m'] }])).toEqual([
+      setting({ key: 'k', excludedModels: ['m'] }),
+    ]);
   });
 
   test('serializes only keys that still exist, omitting empty fields', () => {
     const settings = [
-      { key: 'friend-key', name: '', excludedCredentials: ['a.json'] },
-      { key: 'gone-key', name: 'Gone', excludedCredentials: [] },
-      { key: 'existing-key', name: 'Me', excludedCredentials: [] },
+      setting({ key: 'friend-key', excludedCredentials: ['a.json'], excludedModels: ['m-*'] }),
+      setting({ key: 'gone-key', name: 'Gone' }),
+      setting({ key: 'existing-key', name: 'Me' }),
     ];
     expect(serializeApiKeySettings(settings, ['existing-key', 'friend-key'])).toEqual([
-      { key: 'friend-key', 'excluded-credentials': ['a.json'] },
+      { key: 'friend-key', 'excluded-credentials': ['a.json'], 'excluded-models': ['m-*'] },
       { key: 'existing-key', name: 'Me' },
     ]);
   });
 
   test('moves settings with an edited key and drops them with a deleted one', () => {
     const settings = [
-      { key: 'old-key', name: 'Friend', excludedCredentials: ['a.json'] },
-      { key: 'other-key', name: 'Other', excludedCredentials: [] },
+      setting({ key: 'old-key', name: 'Friend', excludedModels: ['m'] }),
+      setting({ key: 'other-key', name: 'Other' }),
     ];
     const renamed = upsertApiKeySetting(
       settings,
-      { key: 'new-key', name: 'Friend', excludedCredentials: ['a.json'] },
+      setting({ key: 'new-key', name: 'Friend', excludedModels: ['m'] }),
       'old-key'
     );
-    expect(renamed.map((setting) => setting.key).sort()).toEqual(['new-key', 'other-key']);
+    expect(renamed.map((item) => item.key).sort()).toEqual(['new-key', 'other-key']);
     expect(removeApiKeySetting(renamed, 'new-key')).toEqual([
-      { key: 'other-key', name: 'Other', excludedCredentials: [] },
+      setting({ key: 'other-key', name: 'Other' }),
     ]);
-    // Clearing name and exclusions removes the entry entirely.
+    // Clearing every field removes the entry entirely.
     expect(
       normalizeApiKeySettings(
-        upsertApiKeySetting(renamed, { key: 'new-key', name: ' ', excludedCredentials: [] })
-      ).map((setting) => setting.key)
+        upsertApiKeySetting(renamed, setting({ key: 'new-key', name: ' ' }))
+      ).map((item) => item.key)
     ).toEqual(['other-key']);
   });
 
@@ -91,13 +114,32 @@ describe('per-key settings model', () => {
       { name: 'removed.json', label: 'removed.json', detail: '', missing: true },
     ]);
   });
+
+  test('merges every account model list into one candidate per model', () => {
+    expect(
+      mergeModelCandidates([
+        { id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' },
+        { id: 'claude-mythos-5-2' },
+        { id: 'CLAUDE-OPUS-5-5' },
+        { id: ' ' },
+      ])
+    ).toEqual([
+      { id: 'claude-mythos-5-2' },
+      { id: 'claude-opus-5-5', displayName: 'Claude Opus 5.5' },
+    ]);
+  });
 });
 
 describe('per-key settings in the config editor', () => {
   test('loads settings without marking anything dirty', () => {
     const config = runVisualConfig(source);
     expect(config.visualValues.apiKeySettings).toEqual([
-      { key: 'friend-key', name: 'Friend', excludedCredentials: ['claude-main.json'] },
+      setting({
+        key: 'friend-key',
+        name: 'Friend',
+        excludedCredentials: ['claude-main.json'],
+        excludedModels: ['claude-mythos-*'],
+      }),
     ]);
     expect([...config.visualDirtyFields]).toEqual([]);
   });
@@ -106,12 +148,12 @@ describe('per-key settings in the config editor', () => {
     const config = runVisualConfig(source, [
       {
         apiKeySettings: [
-          {
+          setting({
             key: 'friend-key',
             name: 'Friend',
             excludedCredentials: ['claude-main.json', 'x.json'],
-          },
-          { key: 'existing-key', name: 'Me', excludedCredentials: [] },
+          }),
+          setting({ key: 'existing-key', name: 'Me', excludedModels: ['claude-mythos-5-2'] }),
         ],
       },
     ]);
@@ -122,7 +164,7 @@ describe('per-key settings in the config editor', () => {
     expect(access['api-keys']).toEqual(['existing-key', 'friend-key']);
     expect(access['api-key-settings']).toEqual([
       { key: 'friend-key', name: 'Friend', 'excluded-credentials': ['claude-main.json', 'x.json'] },
-      { key: 'existing-key', name: 'Me' },
+      { key: 'existing-key', name: 'Me', 'excluded-models': ['claude-mythos-5-2'] },
     ]);
   });
 
