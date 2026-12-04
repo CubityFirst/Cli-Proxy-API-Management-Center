@@ -72,6 +72,8 @@ export interface AuthFileItem {
   modified?: number;
   priority?: number;
   weight?: number;
+  /** RFC 3339 deadline until which CPA routes to this credential before all others. */
+  burnFirstUntil?: string;
   note?: string;
   success?: unknown;
   failed?: unknown;

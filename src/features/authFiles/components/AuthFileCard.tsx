@@ -29,6 +29,7 @@ import {
   type AuthFileQuotaFilter,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
+import { isBurnFirstActive } from '@/features/authFiles/burnFirst';
 import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
@@ -113,6 +114,9 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
   const noteValue = typeof file.note === 'string' ? file.note.trim() : '';
+  const burnFirstUntil = isBurnFirstActive(file.burnFirstUntil)
+    ? formatDateTimeValue(file.burnFirstUntil, i18n.language)
+    : '';
   // Lead with account identity and use the file name as secondary text.
   const identity = deriveAuthFileIdentity(file);
   const siwcExpires = file.siwcExpiresAt
@@ -246,6 +250,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
             <span className={styles.metaWeight} title={t('auth_files.weight_tooltip')}>
               <span className={styles.metaMetricLabel}>{t('auth_files.weight_display')}</span>
               <span>{weightValue}</span>
+            </span>
+          </>
+        )}
+        {burnFirstUntil && (
+          <>
+            <span className={styles.metaDivider} aria-hidden="true">
+              ·
+            </span>
+            <span className={styles.metaBurnFirst} title={t('auth_files.burn_first_hint')}>
+              <span className={styles.metaMetricLabel}>{t('auth_files.burn_first_display')}</span>
+              <span>{burnFirstUntil}</span>
             </span>
           </>
         )}

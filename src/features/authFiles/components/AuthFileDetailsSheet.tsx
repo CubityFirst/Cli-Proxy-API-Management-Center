@@ -246,6 +246,14 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                     disabled={disableControls || editor.saving || !editor.json}
                     onChange={(e) => onChange('weight', e.target.value)}
                   />
+                  <Input
+                    label={t('auth_files.burn_first_label')}
+                    type="datetime-local"
+                    value={editor.burnFirstUntil ?? ''}
+                    hint={t('auth_files.burn_first_hint')}
+                    disabled={disableControls || editor.saving || !editor.json}
+                    onChange={(e) => onChange('burnFirstUntil', e.target.value)}
+                  />
                   <div className="form-group">
                     <FieldLabel
                       as="label"

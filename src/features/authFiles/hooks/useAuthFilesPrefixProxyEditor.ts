@@ -18,6 +18,11 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi, type AuthFileFieldsPatch } from '@/services/api';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
+import {
+  fromDateTimeLocalValue,
+  parseBurnFirstUntil,
+  toDateTimeLocalValue,
+} from '@/features/authFiles/burnFirst';
 import type { AuthFileItem } from '@/types';
 import { useNotificationStore } from '@/stores';
 import {
@@ -56,6 +61,7 @@ export type PrefixProxyEditorField =
   | 'proxyUrl'
   | 'priority'
   | 'weight'
+  | 'burnFirstUntil'
   | 'disableCooling'
   | 'websockets'
   | 'usingApi'
@@ -85,6 +91,9 @@ export type PrefixProxyEditorState = {
   priority: string;
   weight: string;
   weightError: string | null;
+  /** `<input type="datetime-local">` value in the browser's time zone; empty when unset. */
+  burnFirstUntil?: string;
+  burnFirstUntilTouched?: boolean;
   disableCooling: boolean;
   disableCoolingTouched: boolean;
   websockets: boolean;
@@ -346,6 +355,16 @@ export const buildAuthFileFieldsPatch = (
     patch.weight = nextWeight;
   }
 
+  if (editor.burnFirstUntilTouched) {
+    const originalUntil = parseBurnFirstUntil(original.burn_first_until);
+    const nextUntil = fromDateTimeLocalValue(editor.burnFirstUntil ?? '');
+    if (nextUntil === null) {
+      if (original.burn_first_until !== undefined) patch.burn_first_until = null;
+    } else if (originalUntil?.getTime() !== new Date(nextUntil).getTime()) {
+      patch.burn_first_until = nextUntil;
+    }
+  }
+
   if (editor.disableCoolingTouched) {
     const originalDisableCooling = readAuthFileDisableCooling(original);
     const nextDisableCooling = Boolean(editor.disableCooling);
@@ -455,6 +474,14 @@ const buildPrefixProxyUpdatedText = (
       delete next.weight;
     } else {
       next.weight = patch.weight;
+    }
+  }
+
+  if (patch.burn_first_until !== undefined) {
+    if (patch.burn_first_until === null) {
+      delete next.burn_first_until;
+    } else {
+      next.burn_first_until = patch.burn_first_until;
     }
   }
 
@@ -571,6 +598,8 @@ export function useAuthFilesPrefixProxyEditor(
       priority: '',
       weight: '',
       weightError: null,
+      burnFirstUntil: '',
+      burnFirstUntilTouched: false,
       disableCooling: false,
       disableCoolingTouched: false,
       websockets: false,
@@ -661,6 +690,8 @@ export function useAuthFilesPrefixProxyEditor(
           priority: priority !== undefined ? String(priority) : '',
           weight: weight !== undefined ? String(weight) : '',
           weightError: null,
+          burnFirstUntil: toDateTimeLocalValue(json.burn_first_until),
+          burnFirstUntilTouched: false,
           disableCooling,
           disableCoolingTouched: false,
           websockets,
@@ -720,6 +751,9 @@ export function useAuthFilesPrefixProxyEditor(
           weight,
           weightError: error ? t(credentialWeightErrorKey(error)) : null,
         };
+      }
+      if (field === 'burnFirstUntil') {
+        return { ...prev, burnFirstUntil: String(value), burnFirstUntilTouched: true };
       }
       if (field === 'disableCooling') {
         return {
