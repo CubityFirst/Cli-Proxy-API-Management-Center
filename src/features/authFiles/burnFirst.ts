@@ -33,11 +33,41 @@ export const toDateTimeLocalValue = (value: unknown): string => {
   );
 };
 
+/** Formats an instant as the RFC 3339 UTC timestamp the backend stores. */
+export const toBurnFirstTimestamp = (ms: number): string =>
+  new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
 /** Converts a datetime-local value (browser time zone) to an RFC 3339 UTC timestamp. */
 export const fromDateTimeLocalValue = (value: string): string | null => {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return toBurnFirstTimestamp(date.getTime());
+};
+
+/** Quota window that carries each provider's weekly reset (matches the quota pool). */
+const WEEKLY_WINDOW_ID: Record<string, string> = { claude: 'seven-day', codex: 'weekly' };
+
+/**
+ * Next weekly quota reset known for a credential, or null. Burning a credential until its
+ * weekly reset spends quota that would otherwise reset unused.
+ */
+export const weeklyResetAtMs = (
+  providerKey: string,
+  quota: unknown,
+  now = Date.now()
+): number | null => {
+  const windowId = WEEKLY_WINDOW_ID[providerKey];
+  if (!windowId || !quota || typeof quota !== 'object') return null;
+  const { status, windows } = quota as { status?: unknown; windows?: unknown };
+  if (status !== 'success' || !Array.isArray(windows)) return null;
+  const weekly = windows.find(
+    (window): window is { resetAtMs?: unknown } =>
+      Boolean(window) && typeof window === 'object' && (window as { id?: unknown }).id === windowId
+  );
+  const resetAtMs = weekly?.resetAtMs;
+  return typeof resetAtMs === 'number' && Number.isFinite(resetAtMs) && resetAtMs > now
+    ? resetAtMs
+    : null;
 };

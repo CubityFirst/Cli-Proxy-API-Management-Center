@@ -1,0 +1,190 @@
+/* Burn-first trigger + popover. Mirrors the toolbar display popover, opening upward from
+ * the card footer; the warning tone matches the card's burn-first metadata item. */
+
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.rootOpen {
+  z-index: $z-dropdown;
+}
+
+.triggerActive:global(.btn) {
+  color: var(--warning-color);
+  border-color: color-mix(in srgb, var(--warning-color) 40%, transparent);
+  background: color-mix(in srgb, var(--warning-color) 10%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .triggerActive:global(.btn):hover:not(:disabled) {
+    color: var(--warning-color);
+    border-color: color-mix(in srgb, var(--warning-color) 55%, transparent);
+    background: color-mix(in srgb, var(--warning-color) 16%, transparent);
+  }
+}
+
+.popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: $z-dropdown;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 272px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  transform-origin: bottom right;
+  animation: burn-first-popover-in var(--dur-hover, 200ms) var(--ease-out-strong, ease-out) both;
+}
+
+@keyframes burn-first-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.status svg {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.statusActive,
+.statusActive svg {
+  color: var(--warning-color);
+}
+
+.hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out),
+    background-color $transition-fast,
+    border-color $transition-fast;
+}
+
+.presetWide {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.presetMeta {
+  font-family: $font-mono;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .preset:hover {
+    border-color: color-mix(in srgb, var(--warning-color) 45%, transparent);
+    background: color-mix(in srgb, var(--warning-color) 8%, var(--bg-secondary));
+  }
+}
+
+.preset:active {
+  transform: scale(0.96);
+}
+
+.preset:focus-visible,
+.customInput:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+
+.customRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.customInput {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: $font-mono;
+  font-size: 12px;
+  color-scheme: inherit;
+}
+
+.stop:global(.btn) {
+  align-self: flex-start;
+  color: var(--warning-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+
+  .preset {
+    transition: none;
+  }
+
+  .preset:active {
+    transform: none;
+  }
+}

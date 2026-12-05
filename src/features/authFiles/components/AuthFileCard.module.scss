@@ -17,6 +17,11 @@
   transition: border-color 160ms var(--ease-out-strong, ease-out);
 }
 
+/* An open card popover (burn first) must paint above the neighbouring cards. */
+.card:has([role='dialog']) {
+  z-index: 2;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     border-color: var(--border-hover);

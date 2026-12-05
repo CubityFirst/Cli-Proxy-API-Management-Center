@@ -35,6 +35,7 @@ import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
+import { AuthFileBurnFirstControl } from './AuthFileBurnFirstControl';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
 import styles from './AuthFileCard.module.scss';
@@ -49,6 +50,7 @@ export type AuthFileCardProps = {
   statusUpdating: Record<string, boolean>;
   manualRefreshing: Record<string, boolean>;
   cooldownResetting: Record<string, boolean>;
+  burnFirstUpdating: Record<string, boolean>;
   quotaFilterType: AuthFileQuotaFilter;
   statusBarCache: Map<string, AuthFileStatusBarData>;
   /** One-time entrance delay; null/undefined disables entrance motion. */
@@ -60,6 +62,7 @@ export type AuthFileCardProps = {
   onOpenPrefixProxyEditor: (file: AuthFileItem) => void;
   onDelete: (name: string) => void;
   onToggleStatus: (file: AuthFileItem, enabled: boolean) => void;
+  onBurnFirstChange: (file: AuthFileItem, until: string | null) => void;
   onToggleSelect: (name: string) => void;
 };
 
@@ -75,6 +78,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     statusUpdating,
     manualRefreshing,
     cooldownResetting,
+    burnFirstUpdating,
     quotaFilterType,
     statusBarCache,
     entranceDelayMs,
@@ -85,6 +89,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onOpenPrefixProxyEditor,
     onDelete,
     onToggleStatus,
+    onBurnFirstChange,
     onToggleSelect,
   } = props;
 
@@ -314,6 +319,14 @@ export function AuthFileCard(props: AuthFileCardProps) {
                   {isManualRefreshing ? <LoadingSpinner size={14} /> : <IconRefreshCw size={15} />}
                 </Button>
               )}
+              <AuthFileBurnFirstControl
+                file={file}
+                providerKey={providerKey}
+                buttonClassName={styles.iconButton}
+                disabled={disableControls || isManualRefreshing}
+                updating={burnFirstUpdating[file.name] === true}
+                onChange={onBurnFirstChange}
+              />
               <Button
                 variant="secondary"
                 size="sm"

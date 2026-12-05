@@ -154,6 +154,8 @@ export function AuthFilesPage() {
     handleManualRefresh,
     handleCooldownReset,
     handleStatusToggle,
+    burnFirstUpdating,
+    handleBurnFirstChange,
     toggleSelect,
     selectAllVisible,
     invertVisibleSelection,
@@ -565,6 +567,7 @@ export function AuthFilesPage() {
       statusUpdating={statusUpdating}
       manualRefreshing={manualRefreshing}
       cooldownResetting={cooldownResetting}
+      burnFirstUpdating={burnFirstUpdating}
       quotaFilterType={activeQuotaFilter}
       statusBarCache={statusBarCache}
       entranceDelayMs={cardEntranceDelay(index)}
@@ -575,6 +578,7 @@ export function AuthFilesPage() {
       onOpenPrefixProxyEditor={openPrefixProxyEditor}
       onDelete={handleDelete}
       onToggleStatus={handleStatusToggle}
+      onBurnFirstChange={handleBurnFirstChange}
       onToggleSelect={toggleSelect}
     />
   );

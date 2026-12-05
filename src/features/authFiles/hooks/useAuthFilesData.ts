@@ -23,6 +23,10 @@ import {
   toggleAuthFileStatus,
   type AuthFileStatusDeps,
 } from '@/features/authFiles/statusActions';
+import {
+  setAuthFileBurnFirst,
+  type AuthFileBurnFirstDeps,
+} from '@/features/authFiles/burnFirstActions';
 import { useNotificationStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
 import { formatFileSize } from '@/utils/format';
@@ -67,6 +71,9 @@ export type UseAuthFilesDataResult = {
   handleManualRefresh: (item: AuthFileItem) => Promise<void>;
   handleCooldownReset: (item: AuthFileItem) => void;
   handleStatusToggle: (item: AuthFileItem, enabled: boolean) => Promise<void>;
+  burnFirstUpdating: Record<string, boolean>;
+  /** Sets (RFC 3339 timestamp) or clears (null) a credential's burn_first_until. */
+  handleBurnFirstChange: (item: AuthFileItem, until: string | null) => Promise<void>;
   toggleSelect: (name: string) => void;
   selectAllVisible: (visibleFiles: AuthFileItem[]) => void;
   invertVisibleSelection: (visibleFiles: AuthFileItem[]) => void;
@@ -77,7 +84,7 @@ export type UseAuthFilesDataResult = {
 };
 
 export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFilesDataResult {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showNotification, showConfirmation } = useNotificationStore();
   const onFilesMutated = options?.onFilesMutated;
 
@@ -95,6 +102,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const closeRefreshResults = useCallback(() => setRefreshResults(null), []);
   const [cooldownResetting, setCooldownResetting] = useState<Record<string, boolean>>({});
   const [batchStatusUpdating, setBatchStatusUpdating] = useState(false);
+  const [burnFirstUpdating, setBurnFirstUpdating] = useState<Record<string, boolean>>({});
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -102,6 +110,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const refreshPendingRef = useRef(createAuthFileRefreshPending());
   const cooldownResetPendingRef = useRef<Set<string>>(new Set());
   const statusPendingRef = useRef(createAuthFileStatusPending());
+  const burnFirstPendingRef = useRef<Set<string>>(new Set());
   /** 列表请求代号：变更操作会使在途响应过期，防止旧轮询复活已删/已改文件。 */
   const loadRequestIdRef = useRef(0);
   const invalidateInFlightLoads = useCallback(() => {
@@ -492,6 +501,30 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     [statusDeps]
   );
 
+  const burnFirstDeps = useMemo<AuthFileBurnFirstDeps>(
+    () => ({
+      patchFields: (name, fields) => authFilesApi.patchFields(name, fields),
+      getConnectionRevision: () => apiClient.getConnectionRevision(),
+      setFiles,
+      setBurnFirstUpdating,
+      invalidateInFlightLoads,
+      notifyFilesMutated: (name) => {
+        onFilesMutatedRef.current?.([name]);
+        notifyAuthFilesChanged();
+      },
+      showNotification,
+      t,
+      locale: i18n.language,
+    }),
+    [i18n.language, invalidateInFlightLoads, showNotification, t]
+  );
+
+  const handleBurnFirstChange = useCallback(
+    (item: AuthFileItem, until: string | null) =>
+      setAuthFileBurnFirst(burnFirstDeps, burnFirstPendingRef.current, item, until),
+    [burnFirstDeps]
+  );
+
   const batchSetStatus = useCallback(
     (names: string[], enabled: boolean) =>
       batchSetAuthFileStatus(
@@ -597,6 +630,8 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     handleManualRefresh,
     handleCooldownReset,
     handleStatusToggle,
+    burnFirstUpdating,
+    handleBurnFirstChange,
     toggleSelect,
     selectAllVisible,
     invertVisibleSelection,
