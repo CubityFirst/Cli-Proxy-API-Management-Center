@@ -115,7 +115,7 @@
   "nav": {
     "dashboard": "儀表板",
     "ai_providers": "AI 供應商",
-    "auth_files": "驗證檔案",
+    "auth_files": "帳號管理",
     "oauth": "OAuth 登入",
     "routing": "路由編排",
     "quota_management": "配額管理",
@@ -134,7 +134,7 @@
   "nav_meta": {
     "dashboard": "運行總覽",
     "ai_providers": "上游模型路由",
-    "auth_files": "Auth 檔案與憑證",
+    "auth_files": "OAuth 帳號與憑證",
     "oauth": "OAuth 授權登入",
     "routing": "優先級分層與故障轉移",
     "quota_management": "OAuth 憑證配額",
@@ -185,7 +185,7 @@
     "health_disabled": "已停用",
     "health_by_type": "按供應商",
     "health_empty": "還沒有憑證。",
-    "health_link": "開啟驗證檔案",
+    "health_link": "開啟帳號管理",
     "runtime_eyebrow": "執行階段",
     "runtime_title": "執行設定",
     "runtime_routing": "路由策略",
@@ -225,7 +225,7 @@
     "sync_catalog_success": "模型目錄已更新，有變更的供應商：{{providers}}",
     "sync_catalog_unchanged": "模型目錄已是最新。",
     "sync_catalog_failed": "更新模型目錄失敗",
-    "title": "驗證檔案管理",
+    "title": "帳號管理",
     "meta_total": "{{count}} 個憑證",
     "meta_active": "{{count}} 個啟用",
     "meta_problem": "{{count}} 個異常",
@@ -233,7 +233,7 @@
     "empty_desc": "上傳驗證檔案，或透過 OAuth 連接一個供應商開始使用。",
     "empty_oauth_link": "前往 OAuth 登入",
     "no_results_clear": "清除篩選",
-    "title_section": "驗證檔案",
+    "title_section": "帳號",
     "upload_button": "上傳檔案",
     "delete_all_button": "刪除全部",
     "search_empty_title": "沒有符合的憑證",
@@ -616,7 +616,7 @@
     "credit_overage_unconfirmed": "無法確認上次變更是否已生效。目前僅可重試原選項，請稍後在 ChatGPT 設定中確認結果。",
     "credit_overage_busy": "此帳號的設定正在更新，請稍後再試。",
     "credit_overage_stale": "連線或憑證已變更，請關閉對話框後重新開啟。",
-    "credit_overage_error_unauthorized": "ChatGPT 無法驗證此帳號，請在驗證檔案頁重新整理憑證後再試。",
+    "credit_overage_error_unauthorized": "ChatGPT 無法驗證此帳號，請在帳號管理頁重新整理憑證後再試。",
     "credit_overage_error_forbidden": "此帳號無權修改該設定，請在 ChatGPT 中檢查帳號權限。",
     "credit_overage_error_unsupported": "目前無法在此修改設定，請到 ChatGPT 設定中查看或修改。",
     "credit_overage_error_rate_limited": "請求過於頻繁，請稍後再試。",
@@ -1041,7 +1041,7 @@
     "sign_up_prompt": "還沒有帳號？",
     "copied": "已複製",
     "login_another_account": "登入另一個帳號",
-    "view_auth_files": "查看驗證檔案"
+    "view_auth_files": "查看帳號"
   },
   "stats": {
     "success": "成功",
@@ -1849,7 +1849,7 @@
     "load_failed": "讀取路由失敗：{{message}}",
     "retry": "重試",
     "empty_title": "尚無可調度的上游",
-    "empty_desc": "請先在 AI 供應商或驗證檔案中新增 API Key 或 OAuth 憑證。",
+    "empty_desc": "請先在 AI 供應商或帳號管理中新增 API Key 或 OAuth 憑證。",
     "entry": "請求進入",
     "model_placeholder": "所有模型（輸入模型名稱預覽路由）",
     "models_loading": "正在讀取模型 {{done}}/{{total}}",
@@ -2203,7 +2203,7 @@
     "toggle_collapse": "收起側邊欄",
     "expand": "展開",
     "collapse": "收起",
-    "auth_files_count": "驗證檔案：{{count}} 個"
+    "auth_files_count": "帳號：{{count}} 個"
   },
   "footer": {
     "api_version": "CLI Proxy API 版本",
