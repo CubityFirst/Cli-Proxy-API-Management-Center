@@ -7,6 +7,8 @@
   align-items: center;
   gap: 14px;
   width: 100%;
+  /* Clear the floating top-right header toolbar on desktop. */
+  margin-top: 12px;
   padding: 14px 18px;
   border: 1px solid color-mix(in srgb, var(--error-color) 45%, transparent);
   border-radius: $radius-lg;
