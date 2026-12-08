@@ -56,9 +56,23 @@ import {
   type AuthFilesStatusFilterMode,
   type AuthFilesSortMode,
 } from '@/features/authFiles/uiState';
-import { QUOTA_ADAPTERS } from '@/features/quota/providers';
+import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers';
 import type { QuotaStore } from '@/features/quota/providers/types';
-import { useAuthStore, useNotificationStore, useQuotaStore, useThemeStore } from '@/stores';
+import { QuotaPool } from '@/features/quota/components/QuotaPool';
+import { CacheStats } from '@/features/quota/components/CacheStats';
+import { useQuotaBatchLoader } from '@/features/quota/hooks/useQuotaBatchLoader';
+import { classifyQuotaFiles, type QuotaFileEntry } from '@/features/quota/logic';
+import {
+  codexCreditOverageKey,
+  countCodexCreditOverageKeys,
+} from '@/features/quota/providers/codex/creditOverage';
+import {
+  useAuthStore,
+  useConfigStore,
+  useNotificationStore,
+  useQuotaStore,
+  useThemeStore,
+} from '@/stores';
 import styles from './AuthFilesPage.module.scss';
 
 const DEFAULT_REGULAR_PAGE_SIZE = 9;
@@ -375,7 +389,42 @@ export function AuthFilesPage() {
 
   const initialLoadDoneRef = useRef(false);
 
+  /* ---------- Quota pool and prompt-cache stats (shared with the quota page) ---------- */
+
+  const apiBase = useAuthStore((state) => state.apiBase);
+  const routingStrategy = useConfigStore((state) => state.config?.routingStrategy);
+  const claudeQuota = useQuotaStore((state) => state.claudeQuota);
+  const codexQuota = useQuotaStore((state) => state.codexQuota);
+  const [poolRefreshToken, setPoolRefreshToken] = useState(0);
+  const quotaEntries = useMemo(() => classifyQuotaFiles(files), [files]);
+  // The pool only charts Claude and Codex weekly limits.
+  const poolEntries = useMemo(
+    () => quotaEntries.filter((entry) => entry.type === 'claude' || entry.type === 'codex'),
+    [quotaEntries]
+  );
+  // Account-level settings span every page and tab, so count over all entries.
+  const codexCreditOverageCounts = useMemo(
+    () =>
+      countCodexCreditOverageKeys(
+        quotaEntries.filter((entry) => entry.type === 'codex').map((entry) => entry.file)
+      ),
+    [quotaEntries]
+  );
+  const poolQuotaFor = useCallback(
+    (entry: QuotaFileEntry): QuotaCardState | undefined =>
+      (entry.type === 'claude' ? claudeQuota : codexQuota)[getQuotaCacheKey(entry.file)] as
+        QuotaCardState | undefined,
+    [claudeQuota, codexQuota]
+  );
+  const { batchLoading: poolLoading, loadQuota } = useQuotaBatchLoader();
+  const handlePoolRefresh = useCallback(() => {
+    if (disableControls) return;
+    setPoolRefreshToken((value) => value + 1);
+    void loadQuota(poolEntries.filter((entry) => !entry.file.disabled));
+  }, [disableControls, loadQuota, poolEntries]);
+
   const handleHeaderRefresh = useCallback(async () => {
+    setPoolRefreshToken((value) => value + 1);
     await Promise.all([loadFiles({ background: true }), loadExcluded(), loadModelAlias()]);
   }, [loadFiles, loadExcluded, loadModelAlias]);
 
@@ -580,6 +629,7 @@ export function AuthFilesPage() {
       cooldownResetting={cooldownResetting}
       burnFirstUpdating={burnFirstUpdating}
       quotaFilterType={activeQuotaFilter}
+      creditOverageSharedCount={codexCreditOverageCounts.get(codexCreditOverageKey(file) ?? '')}
       statusBarCache={statusBarCache}
       entranceDelayMs={cardEntranceDelay(index)}
       onRecovery={
@@ -632,6 +682,19 @@ export function AuthFilesPage() {
       />
 
       <VaultPulse files={files} statusBarCache={statusBarCache} />
+
+      <QuotaPool
+        entries={poolEntries}
+        quotaFor={poolQuotaFor}
+        resolvedTheme={resolvedTheme}
+        routingStrategy={routingStrategy}
+        refreshToken={poolRefreshToken}
+        apiBase={apiBase}
+        onRefresh={handlePoolRefresh}
+        refreshing={loading || poolLoading}
+        refreshDisabled={disableControls}
+      />
+      <CacheStats resolvedTheme={resolvedTheme} refreshToken={poolRefreshToken} />
 
       <section className={styles.workbench} aria-label={t('auth_files.title_section')}>
         <ProviderTabs
