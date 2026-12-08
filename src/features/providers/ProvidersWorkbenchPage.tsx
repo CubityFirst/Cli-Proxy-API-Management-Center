@@ -19,6 +19,7 @@ import {
   connectionCounts,
   getConnectionFormTarget,
   getResourceDisplayName,
+  isQuickFillBrand,
   partitionProviderGroups,
   selectVisibleResources,
 } from './resourceView';
@@ -100,9 +101,17 @@ export function ProvidersWorkbenchPage() {
   );
 
   const allGroups = useMemo(() => workbench.snapshot?.groups ?? [], [workbench.snapshot]);
-  // The APIKEY.FUN sponsor bundle is not offered in this fork.
+  // This fork does not offer the sponsor bundles: APIKEY.FUN never, and the quick-connect
+  // partners only when one is already connected, so its settings stay reachable.
   const groups = useMemo(
-    () => allGroups.filter((group) => group.id !== 'apikeyFun'),
+    () =>
+      allGroups.filter(
+        (group) =>
+          group.id !== 'apikeyFun' &&
+          (!isQuickFillBrand(group.id) ||
+            group.resources.length > 0 ||
+            Boolean(group.nativeSections?.length))
+      ),
     [allGroups]
   );
   // Every brand stays in the strip (regular providers first, quick-connect partners after).
