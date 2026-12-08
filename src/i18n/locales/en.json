@@ -118,7 +118,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "ai_providers": "AI Providers",
-    "auth_files": "Account Management",
+    "auth_files": "Accounts",
     "oauth": "OAuth Login",
     "routing": "Routing",
     "quota_management": "Quota Management",

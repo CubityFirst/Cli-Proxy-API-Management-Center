@@ -115,7 +115,7 @@
   "nav": {
     "dashboard": "仪表盘",
     "ai_providers": "AI 提供商",
-    "auth_files": "账号管理",
+    "auth_files": "账号",
     "oauth": "OAuth 登录",
     "routing": "路由编排",
     "quota_management": "额度管理",

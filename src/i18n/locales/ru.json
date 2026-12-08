@@ -124,7 +124,7 @@
   "nav": {
     "dashboard": "Панель",
     "ai_providers": "Поставщики AI",
-    "auth_files": "Управление аккаунтами",
+    "auth_files": "Аккаунты",
     "oauth": "OAuth вход",
     "routing": "Маршрутизация",
     "quota_management": "Управление квотами",

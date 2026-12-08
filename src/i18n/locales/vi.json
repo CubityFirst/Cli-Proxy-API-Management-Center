@@ -115,7 +115,7 @@
   "nav": {
     "dashboard": "Bảng điều khiển",
     "ai_providers": "AI Provider",
-    "auth_files": "Quản lý tài khoản",
+    "auth_files": "Tài khoản",
     "oauth": "Đăng nhập OAuth",
     "routing": "Định tuyến",
     "quota_management": "Quản lý Quota",

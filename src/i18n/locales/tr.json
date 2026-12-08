@@ -118,7 +118,7 @@
   "nav": {
     "dashboard": "Pano",
     "ai_providers": "AI Sağlayıcıları",
-    "auth_files": "Hesap Yönetimi",
+    "auth_files": "Hesaplar",
     "oauth": "OAuth Girişi",
     "routing": "Yönlendirme",
     "quota_management": "Kota Yönetimi",

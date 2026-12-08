@@ -115,7 +115,7 @@
   "nav": {
     "dashboard": "儀表板",
     "ai_providers": "AI 供應商",
-    "auth_files": "帳號管理",
+    "auth_files": "帳號",
     "oauth": "OAuth 登入",
     "routing": "路由編排",
     "quota_management": "配額管理",
