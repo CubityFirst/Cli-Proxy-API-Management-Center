@@ -60,8 +60,9 @@ import { isSupportedLanguage } from '@/utils/language';
 import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
 import type { Theme } from '@/types';
 
-/** The routing page stays reachable by URL but is left out of the sidebar. */
+/** These pages stay reachable by URL but are left out of the sidebar. */
 const SHOW_ROUTING_NAV = false;
+const SHOW_QUOTA_NAV = false;
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
@@ -645,6 +646,12 @@ export function MainLayout() {
           icon: sidebarIcons.aiProviders,
         },
         {
+          path: '/oauth',
+          labelKey: 'nav.oauth',
+          metaKey: 'nav_meta.oauth',
+          icon: sidebarIcons.oauth,
+        },
+        {
           path: '/auth-files',
           labelKey: 'nav.auth_files',
           metaKey: 'nav_meta.auth_files',
@@ -654,12 +661,6 @@ export function MainLayout() {
               ? t('sidebar.auth_files_count', { count: authFilesCount })
               : undefined,
           icon: sidebarIcons.authFiles,
-        },
-        {
-          path: '/oauth',
-          labelKey: 'nav.oauth',
-          metaKey: 'nav_meta.oauth',
-          icon: sidebarIcons.oauth,
         },
         // Routing is hidden from the sidebar; /routing still opens directly.
         ...(SHOW_ROUTING_NAV
@@ -678,12 +679,17 @@ export function MainLayout() {
       id: 'observe',
       labelKey: 'nav_groups.observe',
       items: [
-        {
-          path: '/quota',
-          labelKey: 'nav.quota_management',
-          metaKey: 'nav_meta.quota_management',
-          icon: sidebarIcons.quota,
-        },
+        // Quota lives on the accounts page now; /quota still opens directly.
+        ...(SHOW_QUOTA_NAV
+          ? [
+              {
+                path: '/quota',
+                labelKey: 'nav.quota_management',
+                metaKey: 'nav_meta.quota_management',
+                icon: sidebarIcons.quota,
+              },
+            ]
+          : []),
         {
           path: '/logs',
           labelKey: 'nav.logs',
