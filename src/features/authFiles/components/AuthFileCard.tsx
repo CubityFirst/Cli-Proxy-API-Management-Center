@@ -54,6 +54,8 @@ export type AuthFileCardProps = {
   cooldownResetting: Record<string, boolean>;
   burnFirstUpdating: Record<string, boolean>;
   quotaFilterType: AuthFileQuotaFilter;
+  /** Codex only: credentials in the panel sharing this account user's credit setting. */
+  creditOverageSharedCount?: number;
   statusBarCache: Map<string, AuthFileStatusBarData>;
   /** One-time entrance delay; null/undefined disables entrance motion. */
   entranceDelayMs?: number | null;
@@ -83,6 +85,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     cooldownResetting,
     burnFirstUpdating,
     quotaFilterType,
+    creditOverageSharedCount,
     statusBarCache,
     entranceDelayMs,
     onShowModels,
@@ -310,7 +313,12 @@ export function AuthFileCard(props: AuthFileCardProps) {
       )}
 
       {showQuotaLayout && quotaType && (
-        <AuthFileQuotaSection file={file} quotaType={quotaType} disableControls={disableControls} />
+        <AuthFileQuotaSection
+          file={file}
+          quotaType={quotaType}
+          disableControls={disableControls}
+          creditOverageSharedCount={creditOverageSharedCount}
+        />
       )}
 
       <footer className={styles.actions}>

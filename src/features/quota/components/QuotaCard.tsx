@@ -8,7 +8,7 @@ import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
-import type { ClaudeQuotaState, CodexQuotaState, ResolvedTheme } from '@/types';
+import type { ClaudeQuotaState, ResolvedTheme } from '@/types';
 import { getQuotaDisplayName } from '@/utils/quota/identity';
 import {
   getAuthFileIcon,
@@ -19,13 +19,8 @@ import {
 import { bindQuotaClasses } from '../types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
-import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
-import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
-import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDetails';
 import { hasClaudeUsageData } from '../providers/claude/data';
-import { CodexCreditOverageDialog } from '../providers/codex/CodexCreditOverageDialog';
-import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow';
-import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
+import { useQuotaCardExtras } from '../hooks/useQuotaCardExtras';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
 
@@ -82,13 +77,16 @@ export function QuotaCard(props: QuotaCardProps) {
 
   const status = quota?.status ?? 'idle';
   const loading = status === 'loading';
-  const claudeReset = useClaudeResetGrants(
+  const { planItems, afterPlan, dialogs, claudeReset } = useQuotaCardExtras({
     file,
-    entry.type === 'claude' && status !== 'idle',
-    !canRefresh || loading || resetting,
+    type: entry.type,
     quota,
-    onRefresh
-  );
+    classes: quotaClasses,
+    disabled: !canRefresh || loading || resetting,
+    displayName,
+    creditOverageSharedCount,
+    onRefresh,
+  });
   const providerType =
     entry.type === 'plugin'
       ? String(
@@ -97,38 +95,6 @@ export function QuotaCard(props: QuotaCardProps) {
       : entry.type;
   const iconSrc = getAuthFileIcon(providerType, resolvedTheme);
   const typeLabel = getTypeLabel(t, providerType);
-  // Claude banked resets join the plan chip row; their expiry list follows it.
-  const showClaudeReset = entry.type === 'claude' && status === 'success';
-  const claudePlanItems = showClaudeReset ? (
-    <span className={quotaClasses.codexPlanItem}>
-      <span className={quotaClasses.codexPlanLabel}>{t('claude_reset.remaining')}</span>
-      <span className={quotaClasses.codexPlanValue}>{claudeReset.count ?? '--'}</span>
-    </span>
-  ) : undefined;
-  const claudeAfterPlan = showClaudeReset ? (
-    <>
-      <ClaudeResetGrantDetails grants={claudeReset.grants} classes={quotaClasses} />
-      {claudeReset.message && (
-        <div role="status" className={quotaClasses.codexResetCreditsError}>
-          {t(`claude_reset.${claudeReset.message}`)}
-        </div>
-      )}
-    </>
-  ) : undefined;
-  const creditOverage = useCodexCreditOverage(
-    file,
-    entry.type === 'codex' ? (quota as CodexQuotaState | undefined) : undefined,
-    !canRefresh || loading || resetting
-  );
-  const codexAfterPlan = creditOverage.visible ? (
-    <CodexCreditOverageRow
-      entry={creditOverage.entry}
-      classes={quotaClasses}
-      disabled={creditOverage.blocked}
-      name={displayName}
-      onManage={creditOverage.openDialog}
-    />
-  ) : undefined;
   const showReset =
     status === 'success' &&
     Boolean(adapter.resetQuota) &&
@@ -203,8 +169,8 @@ export function QuotaCard(props: QuotaCardProps) {
           <adapter.Body
             quota={quota}
             classes={quotaClasses}
-            planItems={claudePlanItems}
-            afterPlan={entry.type === 'codex' ? codexAfterPlan : claudeAfterPlan}
+            planItems={planItems}
+            afterPlan={afterPlan}
           />
         ) : !retainedClaudeUsage ? (
           <div className={styles.idleHint}>{t(`${adapter.i18nPrefix}.idle`)}</div>
@@ -218,8 +184,8 @@ export function QuotaCard(props: QuotaCardProps) {
           <adapter.Body
             quota={quota}
             classes={quotaClasses}
-            planItems={claudePlanItems}
-            afterPlan={claudeAfterPlan}
+            planItems={planItems}
+            afterPlan={afterPlan}
           />
         )}
       </div>
@@ -263,39 +229,7 @@ export function QuotaCard(props: QuotaCardProps) {
           </button>
         </footer>
       )}
-      {entry.type === 'claude' && (
-        <ClaudeResetGrantDialog
-          open={claudeReset.open}
-          grants={claudeReset.grants}
-          selected={claudeReset.selected}
-          canRedeemGrant={claudeReset.canRedeemGrant}
-          onSelect={claudeReset.selectGrant}
-          busy={claudeReset.busy}
-          loading={claudeReset.loading}
-          pendingGrantId={claudeReset.pendingGrantId}
-          message={claudeReset.message}
-          name={displayName}
-          onConfirm={() => void claudeReset.confirm()}
-          onClose={claudeReset.closeDialog}
-        />
-      )}
-      {creditOverage.context && (
-        <CodexCreditOverageDialog
-          open={creditOverage.open}
-          context={creditOverage.context}
-          entry={creditOverage.entry}
-          operation={creditOverage.operation}
-          writeDisabled={creditOverage.writeDisabled}
-          contextCurrent={creditOverage.contextCurrent}
-          sharedCredentialCount={creditOverageSharedCount}
-          selection={creditOverage.selection}
-          pendingTarget={creditOverage.pendingTarget}
-          feedback={creditOverage.feedback}
-          onSelect={creditOverage.selectValue}
-          onSave={() => void creditOverage.save()}
-          onClose={creditOverage.closeDialog}
-        />
-      )}
+      {dialogs}
     </article>
   );
 }
