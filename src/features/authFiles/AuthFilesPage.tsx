@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useRevealOnScroll } from '@/hooks/motion';
@@ -36,6 +36,10 @@ import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { VaultHeader } from '@/features/authFiles/components/VaultHeader';
 import { VaultPulse } from '@/features/authFiles/components/VaultPulse';
 import { invalidateAuthFileDerivedCaches } from '@/features/authFiles/cacheInvalidation';
+import {
+  notifyAuthFilesChanged,
+  readAuthFilesFocusState,
+} from '@/features/authFiles/authFilesEvents';
 import { getAuthFileListResults } from '@/features/authFiles/logic';
 import { useAuthFilesData } from '@/features/authFiles/hooks/useAuthFilesData';
 import { useModelCatalogSync } from '@/features/authFiles/hooks/useModelCatalogSync';
@@ -103,6 +107,7 @@ export function AuthFilesPage() {
   const pageTransitionLayer = usePageTransitionLayer();
   const isCurrentLayer = pageTransitionLayer ? pageTransitionLayer.status === 'current' : true;
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [recoveryTarget, setRecoveryTarget] = useState<{ key: string; revision: number } | null>(
     null
@@ -281,6 +286,18 @@ export function AuthFilesPage() {
     setLayout(readCardLayout(AUTH_FILES_CARD_LAYOUT_KEY, compactFallback ? 'compact' : 'even'));
     setUiStateHydrated(true);
   }, []);
+
+  // The expired-account banner links here: show the problem cards (or the one account).
+  useEffect(() => {
+    if (!uiStateHydrated || !isCurrentLayer) return;
+    const focus = readAuthFilesFocusState(location.state);
+    if (!focus) return;
+    setFilter('all');
+    setStatusFilterMode('problem');
+    setSearch(focus.signIn.length === 1 ? focus.signIn[0] : '');
+    setPage(1);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [isCurrentLayer, location.pathname, location.state, navigate, uiStateHydrated]);
 
   useEffect(() => {
     if (!uiStateHydrated) return;
@@ -852,6 +869,8 @@ export function AuthFilesPage() {
           onRefresh={() => {
             invalidateDerivedCaches([recoveryFile.name]);
             void loadFiles({ background: true });
+            // Lets the app-wide expired-account banner clear right away.
+            notifyAuthFilesChanged();
           }}
         />
       )}

@@ -5,7 +5,10 @@
     "expired_sign_in_required": "만료됨: 다시 로그인하세요",
     "wrongCallback": "이번 로그인 시도의 콜백 URL을 붙여 넣으세요.",
     "sign_in_hint": "여기에서 같은 계정으로 로그인하세요. 다른 기기나 클라이언트에서 로그인해도 이 프록시의 자격 증명은 갱신되지 않습니다.",
-    "signed_in": "다시 로그인됨"
+    "signed_in": "다시 로그인됨",
+    "banner_title_other": "계정 {{count}}개가 만료되었습니다",
+    "banner_detail_other": "이 프록시에서 다시 로그인해야 합니다",
+    "banner_action_other": "여기를 눌러 다시 로그인"
   },
   "common": {
     "login": "로그인",

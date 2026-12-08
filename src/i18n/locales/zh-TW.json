@@ -5,7 +5,10 @@
     "expired_sign_in_required": "已過期，需要重新登入",
     "wrongCallback": "請貼上本次登入的回呼網址。",
     "sign_in_hint": "請在這裡登入同一個帳號。在其他機器或用戶端登入不會更新此代理上的憑證。",
-    "signed_in": "已重新登入"
+    "signed_in": "已重新登入",
+    "banner_title_other": "{{count}} 個帳號已過期",
+    "banner_detail_other": "需要在此代理上重新登入",
+    "banner_action_other": "點擊這裡重新登入"
   },
   "common": {
     "login": "登入",

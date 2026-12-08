@@ -45,6 +45,9 @@ import {
   useThemeStore,
 } from '@/stores';
 import { AUTH_FILES_CHANGED_EVENT } from '@/features/authFiles/authFilesEvents';
+import { fileNeedsRecoverySignIn } from '@/features/authFiles/recoveryValue';
+import { useInterval } from '@/hooks/useInterval';
+import { ExpiredAccountsBanner } from './ExpiredAccountsBanner';
 import {
   collectPluginResourceEntries,
   PLUGIN_RESOURCES_REFRESH_EVENT,
@@ -330,6 +333,7 @@ export function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
+  const [signInNeeded, setSignInNeeded] = useState<string[]>([]);
   const [railTooltip, setRailTooltip] = useState<{
     targetID: string;
     label: string;
@@ -521,18 +525,29 @@ export function MainLayout() {
     const requestID = ++authFilesCountRequestRef.current;
     if (connectionStatus !== 'connected') {
       setAuthFilesCount(null);
+      setSignInNeeded([]);
       return;
     }
 
     try {
       const response = await authFilesApi.list();
       if (requestID !== authFilesCountRequestRef.current) return;
-      setAuthFilesCount(Array.isArray(response?.files) ? response.files.length : null);
+      const files = Array.isArray(response?.files) ? response.files : null;
+      setAuthFilesCount(files ? files.length : null);
+      // Only the backend's terminal "sign in again" verdict counts; disabled files are ignored.
+      setSignInNeeded(
+        (files ?? [])
+          .filter((file) => !file.disabled && fileNeedsRecoverySignIn(file))
+          .map((file) => file.name)
+      );
     } catch {
       if (requestID !== authFilesCountRequestRef.current) return;
       setAuthFilesCount(null);
     }
   }, [connectionStatus]);
+
+  // Renewal failures happen in the background, so keep checking while the panel is open.
+  useInterval(() => void loadAuthFilesCount(), connectionStatus === 'connected' ? 120_000 : null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1208,6 +1223,7 @@ export function MainLayout() {
               isPluginResourcePage ? ' main-content-plugin-resource' : ''
             }`}
           >
+            {!isPluginResourcePage && <ExpiredAccountsBanner names={signInNeeded} />}
             <PluginProviderLogos.Provider value={currentPluginData?.logos ?? EMPTY_PROVIDER_LOGOS}>
               <PageTransition
                 render={(location) => <MainRoutes location={location} />}

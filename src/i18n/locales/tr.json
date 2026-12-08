@@ -5,7 +5,13 @@
     "expired_sign_in_required": "Süre doldu; yeniden oturum açın",
     "wrongCallback": "Bu oturum açma denemesinin geri çağrı adresini yapıştırın.",
     "sign_in_hint": "Aynı hesapla burada oturum açın. Başka bir makinede veya istemcide oturum açmak bu proxy’yi güncellemez.",
-    "signed_in": "Yeniden oturum açıldı"
+    "signed_in": "Yeniden oturum açıldı",
+    "banner_title_one": "Bir hesabın süresi doldu",
+    "banner_title_other": "{{count}} hesabın süresi doldu",
+    "banner_detail_one": "Bu proxy’de yeniden oturum açılması gerekiyor",
+    "banner_detail_other": "Her biri için bu proxy’de yeniden oturum açılması gerekiyor",
+    "banner_action_one": "Hesabı yenilemek için tıklayın",
+    "banner_action_other": "Hesapları yenilemek için tıklayın"
   },
   "common": {
     "login": "Giriş",

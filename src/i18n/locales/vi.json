@@ -5,7 +5,10 @@
     "expired_sign_in_required": "Đã hết hạn; hãy đăng nhập lại",
     "wrongCallback": "Dán URL callback của lần đăng nhập này.",
     "sign_in_hint": "Hãy đăng nhập cùng tài khoản tại đây. Đăng nhập trên máy hoặc ứng dụng khác sẽ không cập nhật proxy này.",
-    "signed_in": "Đã đăng nhập lại"
+    "signed_in": "Đã đăng nhập lại",
+    "banner_title_other": "{{count}} tài khoản đã hết hạn",
+    "banner_detail_other": "Cần đăng nhập lại trên proxy này",
+    "banner_action_other": "Nhấn vào đây để đăng nhập lại"
   },
   "common": {
     "login": "Đăng nhập",

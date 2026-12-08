@@ -5,7 +5,13 @@
     "expired_sign_in_required": "Expired; sign in again",
     "wrongCallback": "Paste the callback URL from this sign-in attempt.",
     "sign_in_hint": "Sign in with the same account here. Signing in on another machine or client does not update this proxy.",
-    "signed_in": "Signed in again"
+    "signed_in": "Signed in again",
+    "banner_title_one": "An account has expired",
+    "banner_title_other": "{{count}} accounts have expired",
+    "banner_detail_one": "It needs a fresh sign-in on this proxy",
+    "banner_detail_other": "Each one needs a fresh sign-in on this proxy",
+    "banner_action_one": "Click here to renew account",
+    "banner_action_other": "Click here to renew accounts"
   },
   "common": {
     "login": "Login",

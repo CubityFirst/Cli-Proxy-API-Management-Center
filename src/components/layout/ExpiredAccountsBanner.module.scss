@@ -1,0 +1,83 @@
+@use '../../styles/mixins' as *;
+
+/* App-wide "account expired" warning: one clickable strip above the page content. */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--error-color) 45%, transparent);
+  border-left-width: 4px;
+  border-radius: $radius-lg;
+  background: var(--bg-error-light);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast;
+
+  &:hover {
+    background: color-mix(in srgb, var(--error-color) 16%, transparent);
+    border-color: var(--error-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--error-color);
+    outline-offset: 2px;
+  }
+}
+
+.icon {
+  flex: none;
+  color: var(--error-color);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--error-color);
+}
+
+.detail {
+  font-family: $font-mono;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--error-color);
+  border-radius: $radius-md;
+  color: var(--error-color);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .banner {
+    flex-wrap: wrap;
+  }
+
+  .action {
+    width: 100%;
+    text-align: center;
+  }
+}

@@ -5,7 +5,10 @@
     "expired_sign_in_required": "已过期，需要重新登录",
     "wrongCallback": "请粘贴本次登录的回调地址。",
     "sign_in_hint": "请在这里登录同一个账号。在其他机器或客户端登录不会更新此代理上的凭证。",
-    "signed_in": "已重新登录"
+    "signed_in": "已重新登录",
+    "banner_title_other": "{{count}} 个账号已过期",
+    "banner_detail_other": "需要在此代理上重新登录",
+    "banner_action_other": "点击这里重新登录"
   },
   "common": {
     "login": "登录",
