@@ -60,6 +60,9 @@ import { isSupportedLanguage } from '@/utils/language';
 import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
 import type { Theme } from '@/types';
 
+/** The routing page stays reachable by URL but is left out of the sidebar. */
+const SHOW_ROUTING_NAV = false;
+
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
   aiProviders: <IconSidebarProviders size={18} />,
@@ -658,12 +661,17 @@ export function MainLayout() {
           metaKey: 'nav_meta.oauth',
           icon: sidebarIcons.oauth,
         },
-        {
-          path: '/routing',
-          labelKey: 'nav.routing',
-          metaKey: 'nav_meta.routing',
-          icon: sidebarIcons.routing,
-        },
+        // Routing is hidden from the sidebar; /routing still opens directly.
+        ...(SHOW_ROUTING_NAV
+          ? [
+              {
+                path: '/routing',
+                labelKey: 'nav.routing',
+                metaKey: 'nav_meta.routing',
+                icon: sidebarIcons.routing,
+              },
+            ]
+          : []),
       ],
     },
     {
