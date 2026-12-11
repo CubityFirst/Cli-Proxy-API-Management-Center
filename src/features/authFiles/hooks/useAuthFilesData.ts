@@ -86,7 +86,8 @@ export type UseAuthFilesDataResult = {
 
 export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFilesDataResult {
   const { t, i18n } = useTranslation();
-  const { showNotification, showConfirmation } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const onFilesMutated = options?.onFilesMutated;
 
   const [filesRevision, setFilesRevision] = useState(-1);

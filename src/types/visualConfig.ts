@@ -171,6 +171,9 @@ export type VisualConfigValues = {
   sendKeepaliveBeforeFt: boolean;
   modelCatalog: string;
   codexModelCatalog: string;
+  googleUltraClientId: string;
+  googleUltraClientSecret: string;
+  googleUltraClientVersion: string;
   devinModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
   routingSessionAffinityExpiringWindow: string;
@@ -291,6 +294,9 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   sendKeepaliveBeforeFt: false,
   modelCatalog: '',
   codexModelCatalog: '',
+  googleUltraClientId: '',
+  googleUltraClientSecret: '',
+  googleUltraClientVersion: '',
   devinModelCatalog: '',
   routingSessionAffinitySubagents: true,
   routingSessionAffinityExpiringWindow: '',
