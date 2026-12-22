@@ -14,12 +14,14 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNow } from '@/hooks/useNow';
 import { quotaHistoryApi } from '@/services/api/quotaHistory';
 import type { QuotaHistory } from '@/services/api/quotaHistory';
 import { readPoolSnapshot, writePoolSnapshot } from '@/services/storage/quotaPoolSnapshot';
 import type { PoolSnapshot } from '@/services/storage/quotaPoolSnapshot';
 import { Select } from '@/components/ui/Select';
+import { CollapseToggle } from './CollapseToggle';
 import type { ResolvedTheme } from '@/types';
 import {
   HOUR_MS,
@@ -501,6 +503,10 @@ function PoolCard({
   const { t } = useTranslation();
   const { accounts, cachedAsOf } = pool;
   const cached = cachedAsOf !== null;
+  // Remembered per provider; the header stats stay visible while the graph is hidden.
+  const [chartOpen, setChartOpen] = useLocalStorage(`quotaPool.chartOpen.${pool.provider}`, true);
+  const chartId = useId();
+  const providerName = t(`quota_pool.provider_${pool.provider}`);
   const dim = cached ? ` ${styles.dimmed}` : '';
   const capacity = accounts.length * 100;
   const order = drainOrderForStrategy(routingStrategy);
@@ -589,13 +595,19 @@ function PoolCard({
       <header className={styles.cardHeader}>
         <div className={styles.identity}>
           <span className={styles.dot} style={{ background: color }} aria-hidden="true" />
-          <span className={styles.provider}>{t(`quota_pool.provider_${pool.provider}`)}</span>
+          <span className={styles.provider}>{providerName}</span>
           <span className={styles.accountCount}>
             {t('quota_pool.accounts_count', { count: accounts.length })}
           </span>
           <span className={styles.strategy}>
             {t(`quota_pool.order_${order.replace('-', '_')}`)}
           </span>
+          <CollapseToggle
+            open={chartOpen}
+            onToggle={() => setChartOpen((value) => !value)}
+            controls={`${chartId}-chart ${chartId}-legend`}
+            label={providerName}
+          />
         </div>
         <div className={`${styles.headline}${dim}`}>
           <span className={styles.total}>{pct(current)}</span>
@@ -613,7 +625,7 @@ function PoolCard({
         </dl>
       </header>
 
-      <div className={styles.chartArea}>
+      <div id={`${chartId}-chart`} className={styles.chartArea} hidden={!chartOpen}>
         <div className={cached ? styles.dimmed : undefined}>
           <PoolChart
             mode={mode}
@@ -655,7 +667,7 @@ function PoolCard({
         )}
       </div>
 
-      <footer className={`${styles.legend}${dim}`}>
+      <footer id={`${chartId}-legend`} className={`${styles.legend}${dim}`} hidden={!chartOpen}>
         <span className={styles.legendTitle}>{t('quota_pool.legend_pool')}</span>
         <span className={styles.legendItem}>
           <svg width="22" height="6" aria-hidden="true">
