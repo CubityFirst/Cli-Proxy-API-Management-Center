@@ -18,6 +18,16 @@
   gap: $spacing-sm $spacing-md;
 }
 
+// Wraps the card body for collapsing without adding a layout box, so the card's gap still applies.
+.body {
+  display: contents;
+}
+
+.body[hidden],
+.segmented[hidden] {
+  display: none;
+}
+
 .identity {
   display: flex;
   align-items: baseline;

@@ -8,9 +8,10 @@
  * Maths lives in cacheHistoryModel.ts; this file is data plumbing and layout.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNow } from '@/hooks/useNow';
 import { cacheHistoryApi } from '@/services/api/cacheHistory';
 import type { CacheHistory, CacheMarker, CacheSettings } from '@/services/api/cacheHistory';
@@ -29,6 +30,7 @@ import {
 } from '../cacheHistoryModel';
 import type { CachePoint, CacheTotals, SettingsSegment } from '../cacheHistoryModel';
 import { useElementWidth } from '../useElementWidth';
+import { CollapseToggle } from './CollapseToggle';
 import styles from './CacheStats.module.scss';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -99,6 +101,9 @@ export function CacheStats({ resolvedTheme, refreshToken }: CacheStatsProps) {
   const now = useNow();
   const fmt = useFormatters(i18n.language);
   const [rangeId, setRangeId] = useState<RangeId>('day');
+  // Collapsed until the user opens it; the choice is remembered.
+  const [open, setOpen] = useLocalStorage('cacheStats.open', false);
+  const bodyId = useId();
   const { history, available } = useCacheHistory(refreshToken);
 
   const range = RANGES[rangeId];
@@ -130,11 +135,18 @@ export function CacheStats({ resolvedTheme, refreshToken }: CacheStatsProps) {
         <div className={styles.identity}>
           <span className={styles.title}>{t('cache_stats.title')}</span>
           <span className={styles.scope}>{t('cache_stats.scope')}</span>
+          <CollapseToggle
+            open={open}
+            onToggle={() => setOpen((value) => !value)}
+            controls={bodyId}
+            label={t('cache_stats.title')}
+          />
         </div>
         <div
           className={styles.segmented}
           role="radiogroup"
           aria-label={t('cache_stats.range_label')}
+          hidden={!open}
         >
           {(Object.keys(RANGES) as RangeId[]).map((value) => (
             <button
@@ -151,42 +163,44 @@ export function CacheStats({ resolvedTheme, refreshToken }: CacheStatsProps) {
         </div>
       </header>
 
-      {!available ? (
-        <p className={styles.notice}>{t('cache_stats.no_history')}</p>
-      ) : totals.requests === 0 ? (
-        <p className={styles.notice}>{t('cache_stats.empty')}</p>
-      ) : (
-        <>
-          <CacheSummary totals={totals} color={color} />
+      <div id={bodyId} className={styles.body} hidden={!open}>
+        {!available ? (
+          <p className={styles.notice}>{t('cache_stats.no_history')}</p>
+        ) : totals.requests === 0 ? (
+          <p className={styles.notice}>{t('cache_stats.empty')}</p>
+        ) : (
+          <>
+            <CacheSummary totals={totals} color={color} />
 
-          <CacheChart
-            points={points}
-            stepMs={range.stepMs}
-            tickMs={range.tickMs}
-            startMs={startMs}
-            endMs={endMs}
-            markers={markers}
-            color={color}
-            fmt={fmt}
-            dayTicks={rangeId === 'week'}
-          />
+            <CacheChart
+              points={points}
+              stepMs={range.stepMs}
+              tickMs={range.tickMs}
+              startMs={startMs}
+              endMs={endMs}
+              markers={markers}
+              color={color}
+              fmt={fmt}
+              dayTicks={rangeId === 'week'}
+            />
 
-          {markers.length > 0 && (
-            <footer className={styles.legend}>
-              <span className={styles.legendItem}>
-                <svg width="10" height="12" aria-hidden="true">
-                  <line x1="5" y1="0" x2="5" y2="12" className={styles.markerLine} />
-                </svg>
-                {t('cache_stats.legend_marker')}
-              </span>
-            </footer>
-          )}
+            {markers.length > 0 && (
+              <footer className={styles.legend}>
+                <span className={styles.legendItem}>
+                  <svg width="10" height="12" aria-hidden="true">
+                    <line x1="5" y1="0" x2="5" y2="12" className={styles.markerLine} />
+                  </svg>
+                  {t('cache_stats.legend_marker')}
+                </span>
+              </footer>
+            )}
 
-          <SettingsTable segments={segments} current={currentSettings} fmt={fmt} />
+            <SettingsTable segments={segments} current={currentSettings} fmt={fmt} />
 
-          <p className={styles.explain}>{t('cache_stats.explain')}</p>
-        </>
-      )}
+            <p className={styles.explain}>{t('cache_stats.explain')}</p>
+          </>
+        )}
+      </div>
     </article>
   );
 }

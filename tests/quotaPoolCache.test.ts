@@ -156,6 +156,25 @@ describe('QuotaPool with a cached snapshot', () => {
     expect(render({ status: 'error', error: 'expired' })).toBe('');
   });
 
+  test('the graph is open by default and its header has a collapse button', () => {
+    const markup = render(live);
+    expect(markup).toContain('aria-expanded="true"');
+    expect(markup).toContain(`aria-label="${i18n.t('common.collapse')} Claude"`);
+    expect(markup).toContain(i18n.t('quota_pool.legend_recorded'));
+    expect(markup).not.toMatch(/<div[^>]*hidden=""/);
+  });
+
+  test('a collapsed graph stays collapsed on reload and keeps the header stats', () => {
+    memory.set('quotaPool.chartOpen.claude', 'false');
+    const markup = render(live);
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain(`aria-label="${i18n.t('common.expand')} Claude"`);
+    expect(markup).toMatch(/<div id="[^"]*-chart"[^>]*hidden=""/);
+    expect(markup).toMatch(/<footer id="[^"]*-legend"[^>]*hidden=""/);
+    // The headline stays visible.
+    expect(markup).toContain('>75%<');
+  });
+
   test('a snapshot from another server is not shown', () => {
     writePoolSnapshot('https://other.invalid', {
       claude: { 'claude-a.json': cachedAccount(60) },

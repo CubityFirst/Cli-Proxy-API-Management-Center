@@ -244,6 +244,12 @@
   position: relative;
 }
 
+// A collapsed card hides its graph and legend; `display` rules must not override that.
+.chartArea[hidden],
+.legend[hidden] {
+  display: none;
+}
+
 // Lets chart hover pass through everywhere except the notice itself.
 .cachedOverlay {
   position: absolute;
