@@ -5,7 +5,7 @@ import {
   IconBot,
   IconFileText,
   IconSidebarConfig,
-  IconSidebarLogs,
+  IconSidebarOauth,
   IconSidebarQuota,
   IconSidebarSystem,
 } from '@/components/ui/icons';
@@ -201,9 +201,9 @@ export function DashboardPage() {
       title: t('nav.quota_management'),
     },
     {
-      to: '/logs',
-      icon: <IconSidebarLogs size={20} />,
-      title: t('nav.logs'),
+      to: '/oauth',
+      icon: <IconSidebarOauth size={20} />,
+      title: t('nav.oauth'),
     },
     {
       to: '/system',
@@ -237,12 +237,6 @@ export function DashboardPage() {
           <div className={styles.heroActions} data-reveal>
             <Link to="/ai-providers" className={styles.primaryAction}>
               {t('dashboard.cta_manage_providers')}
-            </Link>
-            <Link to="/logs" className={styles.ghostAction}>
-              {t('dashboard.cta_inspect_logs')}{' '}
-              <span className={styles.linkArrow} aria-hidden="true">
-                →
-              </span>
             </Link>
           </div>
         </div>
