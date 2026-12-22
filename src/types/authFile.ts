@@ -86,6 +86,8 @@ export interface AuthFileItem {
   weight?: number;
   /** RFC 3339 deadline until which CPA routes to this credential before all others. */
   burnFirstUntil?: string;
+  /** Models burn-first is limited to; absent means every model. */
+  burnFirstModels?: string[];
   note?: string;
   success?: unknown;
   failed?: unknown;

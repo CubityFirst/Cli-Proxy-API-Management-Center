@@ -458,6 +458,14 @@
   border-color: color-mix(in srgb, var(--warning-color) 32%, transparent);
 }
 
+.metaBurnFirstModels {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--warning-color);
+}
+
 .metaMetricLabel {
   font-size: 10px;
   font-weight: 600;

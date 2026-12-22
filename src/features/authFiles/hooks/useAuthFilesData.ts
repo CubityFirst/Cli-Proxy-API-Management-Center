@@ -73,8 +73,12 @@ export type UseAuthFilesDataResult = {
   handleCooldownReset: (item: AuthFileItem) => void;
   handleStatusToggle: (item: AuthFileItem, enabled: boolean) => Promise<void>;
   burnFirstUpdating: Record<string, boolean>;
-  /** Sets (RFC 3339 timestamp) or clears (null) a credential's burn_first_until. */
-  handleBurnFirstChange: (item: AuthFileItem, until: string | null) => Promise<void>;
+  /** Sets (RFC 3339 timestamp) or clears (null) a credential's burn_first_until, optionally per model. */
+  handleBurnFirstChange: (
+    item: AuthFileItem,
+    until: string | null,
+    models?: string[]
+  ) => Promise<void>;
   toggleSelect: (name: string) => void;
   selectAllVisible: (visibleFiles: AuthFileItem[]) => void;
   invertVisibleSelection: (visibleFiles: AuthFileItem[]) => void;
@@ -524,8 +528,8 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   );
 
   const handleBurnFirstChange = useCallback(
-    (item: AuthFileItem, until: string | null) =>
-      setAuthFileBurnFirst(burnFirstDeps, burnFirstPendingRef.current, item, until),
+    (item: AuthFileItem, until: string | null, models?: string[]) =>
+      setAuthFileBurnFirst(burnFirstDeps, burnFirstPendingRef.current, item, until, models),
     [burnFirstDeps]
   );
 

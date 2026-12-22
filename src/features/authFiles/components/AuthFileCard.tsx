@@ -67,7 +67,7 @@ export type AuthFileCardProps = {
   onOpenPrefixProxyEditor: (file: AuthFileItem) => void;
   onDelete: (name: string) => void;
   onToggleStatus: (file: AuthFileItem, enabled: boolean) => void;
-  onBurnFirstChange: (file: AuthFileItem, until: string | null) => void;
+  onBurnFirstChange: (file: AuthFileItem, until: string | null, models: string[]) => void;
   onToggleSelect: (name: string) => void;
 };
 
@@ -133,6 +133,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const burnFirstUntil = isBurnFirstActive(file.burnFirstUntil)
     ? formatDateTimeValue(file.burnFirstUntil, i18n.language)
     : '';
+  const burnFirstModels = file.burnFirstModels ?? [];
   // Lead with account identity and use the file name as secondary text.
   const identity = deriveAuthFileIdentity(file);
   const siwcExpires = file.siwcExpiresAt
@@ -297,6 +298,11 @@ export function AuthFileCard(props: AuthFileCardProps) {
               <span className={styles.metaMetricLabel}>{t('auth_files.burn_first_display')}</span>
               <span>{burnFirstUntil}</span>
             </span>
+            {burnFirstModels.length > 0 && (
+              <span className={styles.metaBurnFirstModels} title={burnFirstModels.join(', ')}>
+                {burnFirstModels.join(', ')}
+              </span>
+            )}
           </>
         )}
       </div>

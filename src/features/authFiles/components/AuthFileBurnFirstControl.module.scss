@@ -34,6 +34,8 @@
   gap: 12px;
   width: 272px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - var(--header-height) - 16px);
+  overflow-y: auto;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
@@ -93,6 +95,35 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.models {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 124px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.model {
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+.modelLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: $font-mono;
+  font-size: 11.5px;
+  color: var(--text-primary);
 }
 
 .presets {

@@ -4,13 +4,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { TFunction } from 'i18next';
 import i18n from '../src/i18n';
 import {
+  burnFirstModelOptions,
   fromDateTimeLocalValue,
   isBurnFirstActive,
   parseBurnFirstUntil,
+  sameBurnFirstModels,
   toBurnFirstTimestamp,
   toDateTimeLocalValue,
   weeklyResetAtMs,
 } from '../src/features/authFiles/burnFirst';
+import { shiftIntoBounds } from '../src/features/authFiles/burnFirstPopover';
 import { setAuthFileBurnFirst } from '../src/features/authFiles/burnFirstActions';
 import { AuthFileBurnFirstControl } from '../src/features/authFiles/components/AuthFileBurnFirstControl';
 import type { AuthFileItem } from '../src/types';
@@ -109,6 +112,48 @@ describe('burn_first_until field patch', () => {
   });
 });
 
+describe('burn_first_models helpers', () => {
+  test('clearing the deadline in the editor also clears the model list', () => {
+    const json = {
+      burn_first_until: '2026-12-10T05:00:00Z',
+      burn_first_models: ['claude-fable-5-2'],
+    };
+    expect(buildAuthFileFieldsPatch(makeEditor(json, ''), resolveError)).toEqual({
+      burn_first_until: null,
+      burn_first_models: null,
+    });
+  });
+
+  test('keeps selected models the catalog no longer lists', () => {
+    expect(burnFirstModelOptions(['b', 'a', ''], ['A', 'gone'])).toEqual(['a', 'b', 'gone']);
+  });
+
+  test('compares selections without order or case', () => {
+    expect(sameBurnFirstModels(['a', 'B'], ['b', 'A'])).toBe(true);
+    expect(sameBurnFirstModels(['a'], undefined)).toBe(false);
+    expect(sameBurnFirstModels(undefined, [])).toBe(true);
+  });
+});
+
+describe('burn-first popover placement', () => {
+  const bounds = { left: 257, top: 80, right: 1311, bottom: 820 };
+
+  test('stays put when it already fits', () => {
+    const box = { left: 500, top: 100, right: 772, bottom: 500 };
+    expect(shiftIntoBounds(box, bounds)).toEqual({ x: 0, y: 0 });
+  });
+
+  test('moves right and down when clipped at the top left', () => {
+    const box = { left: 160, top: -100, right: 432, bottom: 300 };
+    expect(shiftIntoBounds(box, bounds)).toEqual({ x: 105, y: 188 });
+  });
+
+  test('keeps the top visible when it is taller than the page', () => {
+    const box = { left: 500, top: -400, right: 772, bottom: 600 };
+    expect(shiftIntoBounds(box, bounds).y).toBe(488);
+  });
+});
+
 describe('burn_first_until weekly reset preset', () => {
   const now = Date.UTC(2026, 11, 7);
   const reset = Date.UTC(2026, 11, 10, 14);
@@ -171,8 +216,8 @@ describe('setAuthFileBurnFirst', () => {
       t: ((key: string) => key) as TFunction,
     };
     return {
-      run: (item: AuthFileItem, until: string | null) =>
-        setAuthFileBurnFirst(deps, pending, item, until),
+      run: (item: AuthFileItem, until: string | null, models?: string[]) =>
+        setAuthFileBurnFirst(deps, pending, item, until, models),
       resolve: () => settle?.resolve(),
       reject: () => settle?.reject(new Error('nope')),
       switchConnection: () => {
@@ -219,6 +264,31 @@ describe('setAuthFileBurnFirst', () => {
     expect(h.files[0].burnFirstUntil).toBe(until);
     expect(h.notifications).toEqual(['error']);
     expect(h.mutated).toEqual([]);
+  });
+
+  test('limits burn-first to the chosen models and clears them with the deadline', async () => {
+    const h = harness([{ name: 'a.json' }]);
+    const models = ['claude-fable-5-2'];
+    let done = h.run(h.files[0], until, models);
+    expect(h.calls[0].fields).toEqual({ burn_first_until: until, burn_first_models: models });
+    expect(h.files[0].burnFirstModels).toEqual(models);
+    h.resolve();
+    await done;
+    done = h.run(h.files[0], null);
+    expect(h.calls[1].fields).toEqual({ burn_first_until: null, burn_first_models: null });
+    expect(h.files[0].burnFirstModels).toBeUndefined();
+    h.reject();
+    await done;
+    expect(h.files[0].burnFirstModels).toEqual(models);
+  });
+
+  test('widening back to every model removes the stored list', async () => {
+    const h = harness([{ name: 'a.json', burnFirstUntil: until, burnFirstModels: ['m'] }]);
+    const done = h.run(h.files[0], until, []);
+    expect(h.calls[0].fields).toEqual({ burn_first_until: until, burn_first_models: null });
+    h.resolve();
+    await done;
+    expect(h.files[0].burnFirstModels).toBeUndefined();
   });
 
   test('leaves a newer connection alone when an old write settles', async () => {

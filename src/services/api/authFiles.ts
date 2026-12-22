@@ -42,6 +42,7 @@ export type AuthFileFieldsPatch = {
   priority?: number;
   weight?: number | null;
   burn_first_until?: string | null;
+  burn_first_models?: string[] | null;
   disable_cooling?: boolean;
   'disable-cooling'?: boolean;
   websockets?: boolean;
@@ -272,6 +273,11 @@ const readIntegerField = (value: unknown): number | undefined => {
   return Number.isSafeInteger(parsed) ? parsed : undefined;
 };
 
+const parseBurnFirstModels = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+    : [];
+
 const readRuntimeOnlyField = (entry: AuthFileEntry): boolean => {
   const raw = entry['runtime_only'] ?? entry.runtimeOnly;
   if (typeof raw === 'boolean') return raw;
@@ -310,6 +316,7 @@ const normalizeAuthFileEntry = (
   const priority = readIntegerField(entry['priority']);
   const weight = readIntegerField(entry['weight']);
   const burnFirstUntil = readTextField(entry, 'burn_first_until');
+  const burnFirstModels = parseBurnFirstModels(entry['burn_first_models']);
   const supportsQuota = readBooleanField(entry['supports_quota'] ?? entry.supportsQuota);
   const quotaProvider =
     readTextField(entry, 'quota_provider') || readTextField(entry, 'quotaProvider');
@@ -323,7 +330,9 @@ const normalizeAuthFileEntry = (
     useSiwc: entry.use_siwc === true,
     siwcBound: entry.siwc_bound === true,
     siwcStatus:
-      entry.siwc_status === 'off' || entry.siwc_status === 'valid' || entry.siwc_status === 'invalid'
+      entry.siwc_status === 'off' ||
+      entry.siwc_status === 'valid' ||
+      entry.siwc_status === 'invalid'
         ? entry.siwc_status
         : undefined,
     siwcExpiresAt: readTextField(entry, 'siwc_expires_at') || undefined,
@@ -341,6 +350,7 @@ const normalizeAuthFileEntry = (
     priority,
     weight,
     burnFirstUntil: burnFirstUntil || undefined,
+    burnFirstModels: burnFirstModels.length > 0 ? burnFirstModels : undefined,
     ...(note ? { note } : {}),
     ...(email ? { email } : {}),
     ...(projectId ? { projectId } : {}),
@@ -717,8 +727,7 @@ export const authFilesApi = {
     );
   },
 
-  deleteOauthModelAlias: (channel: string) =>
-    updateOauthProviderMap('model-alias', channel),
+  deleteOauthModelAlias: (channel: string) => updateOauthProviderMap('model-alias', channel),
 
   // Get models supported by the credential
   async getModelsForAuthFile(

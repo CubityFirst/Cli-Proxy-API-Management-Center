@@ -1,20 +1,25 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
 import { IconFlame } from '@/components/ui/icons';
 import { useNow } from '@/hooks/useNow';
+import { authFilesApi } from '@/services/api';
 import { useQuotaStore } from '@/stores';
 import type { AuthFileItem } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { formatInstantShort, formatRelativeInstant } from '@/utils/quota/relativeTime';
 import {
+  burnFirstModelOptions,
   fromDateTimeLocalValue,
   parseBurnFirstUntil,
+  sameBurnFirstModels,
   toBurnFirstTimestamp,
   toDateTimeLocalValue,
   weeklyResetAtMs,
 } from '@/features/authFiles/burnFirst';
+import { shiftIntoBounds, visibleBounds } from '@/features/authFiles/burnFirstPopover';
 import styles from './AuthFileBurnFirstControl.module.scss';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -27,10 +32,10 @@ export type AuthFileBurnFirstControlProps = {
   updating: boolean;
   /** Class for the trigger, so it matches the card's other icon buttons. */
   buttonClassName?: string;
-  onChange: (file: AuthFileItem, until: string | null) => void;
+  onChange: (file: AuthFileItem, until: string | null, models: string[]) => void;
 };
 
-/** Card button and popover that set or clear a credential's burn_first_until. */
+/** Card button and popover that set or clear a credential's burn-first deadline and models. */
 export function AuthFileBurnFirstControl({
   file,
   providerKey,
@@ -42,7 +47,11 @@ export function AuthFileBurnFirstControl({
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState('');
+  const [models, setModels] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<string[]>([]);
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading');
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
   const now = useNow();
 
@@ -77,8 +86,67 @@ export function AuthFileBurnFirstControl({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setCatalogState('loading');
+    authFilesApi
+      .getModelsForAuthFile(file.name)
+      .then((items) => {
+        if (cancelled) return;
+        setCatalog(items.map((item) => item.id ?? ''));
+        setCatalogState('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [file.name, open]);
+
+  const storedModels = activeUntilMs ? (file.burnFirstModels ?? []) : [];
+  const options = burnFirstModelOptions(catalog, [...storedModels, ...models]);
+  const isSelected = (model: string) =>
+    models.some((item) => item.toLowerCase() === model.toLowerCase());
+  const toggleModel = (model: string, checked: boolean) =>
+    setModels((prev) => {
+      const rest = prev.filter((item) => item.toLowerCase() !== model.toLowerCase());
+      return checked ? [...rest, model] : rest;
+    });
+
+  // The popover grows once the models arrive, so follow its size as well as the window's.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const popover = popoverRef.current;
+    if (!open || !root || !popover) return;
+    const place = () => {
+      // Layout sizes, not the popover's own rect: the opening animation scales that.
+      const anchor = root.getBoundingClientRect();
+      const bottom = anchor.top - 8;
+      const box = {
+        left: anchor.right - popover.offsetWidth,
+        top: bottom - popover.offsetHeight,
+        right: anchor.right,
+        bottom,
+      };
+      const { x, y } = shiftIntoBounds(box, visibleBounds(root));
+      popover.style.translate = `${x}px ${y}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(popover);
+    window.addEventListener('resize', place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [open]);
+
   const toggle = () => {
     if (!open) {
+      setModels(storedModels);
+      setCatalog([]);
       setCustom(
         toDateTimeLocalValue(
           activeUntilMs ? file.burnFirstUntil : toBurnFirstTimestamp(now + HOUR_MS)
@@ -90,7 +158,7 @@ export function AuthFileBurnFirstControl({
 
   const choose = (value: string | null) => {
     setOpen(false);
-    onChange(file, value);
+    onChange(file, value, value ? models : []);
   };
 
   const title = activeUntilMs
@@ -117,6 +185,7 @@ export function AuthFileBurnFirstControl({
       {open && (
         <div
           id={popoverId}
+          ref={popoverRef}
           className={styles.popover}
           role="dialog"
           aria-label={t('auth_files.burn_first_button')}
@@ -132,6 +201,48 @@ export function AuthFileBurnFirstControl({
                 : t('auth_files.burn_first_inactive')}
             </span>
             <p className={styles.hint}>{t('auth_files.burn_first_popover_hint')}</p>
+          </div>
+
+          <div
+            className={styles.section}
+            role="group"
+            aria-labelledby={`${popoverId}-models`}
+            aria-busy={catalogState === 'loading'}
+          >
+            <span id={`${popoverId}-models`} className={styles.sectionLabel}>
+              {t('auth_files.burn_first_models')}
+            </span>
+            {options.length > 0 && (
+              <div className={styles.models}>
+                {options.map((model) => (
+                  <SelectionCheckbox
+                    key={model.toLowerCase()}
+                    className={styles.model}
+                    labelClassName={styles.modelLabel}
+                    checked={isSelected(model)}
+                    onChange={(checked) => toggleModel(model, checked)}
+                    label={model}
+                    title={model}
+                  />
+                ))}
+              </div>
+            )}
+            <p className={styles.hint}>
+              {catalogState === 'loading'
+                ? t('auth_files.burn_first_models_loading')
+                : catalogState === 'error'
+                  ? t('auth_files.burn_first_models_failed')
+                  : t('auth_files.burn_first_models_hint')}
+            </p>
+            {activeUntilMs && !sameBurnFirstModels(models, storedModels) && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => choose(toBurnFirstTimestamp(activeUntilMs))}
+              >
+                {t('auth_files.burn_first_models_apply')}
+              </Button>
+            )}
           </div>
 
           <div className={styles.section}>
