@@ -63,6 +63,7 @@ import type { Theme } from '@/types';
 /** These pages stay reachable by URL but are left out of the sidebar. */
 const SHOW_ROUTING_NAV = false;
 const SHOW_QUOTA_NAV = false;
+const SHOW_LOGS_NAV = false;
 
 const sidebarIcons: Record<string, ReactNode> = {
   dashboard: <IconSidebarDashboard size={18} />,
@@ -624,7 +625,7 @@ export function MainLayout() {
       })
     : [];
 
-  const navGroups: SidebarNavGroup[] = [
+  const allNavGroups: SidebarNavGroup[] = [
     {
       id: 'operate',
       labelKey: 'nav_groups.operate',
@@ -692,12 +693,17 @@ export function MainLayout() {
               },
             ]
           : []),
-        {
-          path: '/logs',
-          labelKey: 'nav.logs',
-          metaKey: 'nav_meta.logs',
-          icon: sidebarIcons.logs,
-        },
+        // The log viewer is hidden from the sidebar; /logs still opens directly.
+        ...(SHOW_LOGS_NAV
+          ? [
+              {
+                path: '/logs',
+                labelKey: 'nav.logs',
+                metaKey: 'nav_meta.logs',
+                icon: sidebarIcons.logs,
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -738,6 +744,8 @@ export function MainLayout() {
         ]
       : []),
   ];
+  // A group whose pages are all hidden would show only its label.
+  const navGroups = allNavGroups.filter((group) => group.items.length > 0);
   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
   const navOrder = navItems.map((item) => item.path);
   const navOrderRef = useRef(navOrder);

@@ -71,7 +71,17 @@ describe('dashboard', () => {
       );
     }
     expect(ctas[3]).toContain(`>${i18n.t('nav.quota_management')}</span>`);
+    expect(ctas[4]).toContain(`>${i18n.t('nav.oauth')}</span>`);
     expect(read('src/features/dashboard/DashboardPage.tsx')).not.toContain('description:');
+  });
+
+  test('the log viewer is hidden: no dashboard link points to it', async () => {
+    await i18n.changeLanguage('en');
+    const html = renderPage(DashboardPage);
+    expect(html).not.toContain('href="/logs"');
+    expect(html).not.toContain(i18n.t('dashboard.cta_inspect_logs'));
+    // /logs stays registered so a direct URL still opens it.
+    expect(read('src/router/MainRoutes.tsx')).toContain("{ path: '/logs', element: <LogsPage /> }");
   });
 });
 
