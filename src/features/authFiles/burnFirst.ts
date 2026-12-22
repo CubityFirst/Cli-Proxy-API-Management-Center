@@ -1,6 +1,7 @@
 /**
  * Helpers for the credential `burn_first_until` field. While the timestamp lies in the future,
- * CPA routes to the credential ahead of every priority tier and routing strategy.
+ * CPA routes to the credential ahead of every priority tier and routing strategy. An optional
+ * `burn_first_models` list limits that to the named models.
  */
 
 /** Parses a stored burn_first_until value (RFC 3339 text or Unix seconds). */
@@ -19,6 +20,23 @@ export const parseBurnFirstUntil = (value: unknown): Date | null => {
 export const isBurnFirstActive = (value: unknown, now = Date.now()): boolean => {
   const until = parseBurnFirstUntil(value);
   return until !== null && until.getTime() > now;
+};
+
+/** Whether two model selections name the same models, ignoring order and case. */
+export const sameBurnFirstModels = (left: string[] = [], right: string[] = []): boolean => {
+  const key = (models: string[]) =>
+    [...new Set(models.map((model) => model.toLowerCase()))].sort().join('\n');
+  return key(left) === key(right);
+};
+
+/** Model choices: the credential's catalog plus selected models the catalog no longer lists. */
+export const burnFirstModelOptions = (catalog: string[], selected: string[]): string[] => {
+  const byKey = new Map<string, string>();
+  [...catalog, ...selected].forEach((model) => {
+    const id = model.trim();
+    if (id && !byKey.has(id.toLowerCase())) byKey.set(id.toLowerCase(), id);
+  });
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 };
 
 const pad = (value: number) => String(value).padStart(2, '0');

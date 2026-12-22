@@ -360,6 +360,7 @@ export const buildAuthFileFieldsPatch = (
     const nextUntil = fromDateTimeLocalValue(editor.burnFirstUntil ?? '');
     if (nextUntil === null) {
       if (original.burn_first_until !== undefined) patch.burn_first_until = null;
+      if (original.burn_first_models !== undefined) patch.burn_first_models = null;
     } else if (originalUntil?.getTime() !== new Date(nextUntil).getTime()) {
       patch.burn_first_until = nextUntil;
     }
@@ -484,6 +485,7 @@ const buildPrefixProxyUpdatedText = (
       next.burn_first_until = patch.burn_first_until;
     }
   }
+  if (patch.burn_first_models === null) delete next.burn_first_models;
 
   if (patch.disable_cooling !== undefined) {
     next.disable_cooling = patch.disable_cooling;
